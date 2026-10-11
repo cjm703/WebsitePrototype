@@ -7,6 +7,7 @@ export const EVIDENCE_MAX_CONNECTIONS = 600;
 export const EVIDENCE_MAX_NOTE_TITLE = 140;
 export const EVIDENCE_MAX_NOTE_BODY = 6000;
 export const EVIDENCE_MAX_RECENT_OPERATIONS = 500;
+export const EVIDENCE_MAX_CASES = 100;
 
 export const EVIDENCE_NOTE_COLORS = [
   { id: "parchment", label: "Parchment", color: "#e9ddba" },
@@ -54,7 +55,7 @@ export interface EvidenceConnection {
 }
 
 export interface EvidenceBoardState {
-  id: "default";
+  id: string;
   title: string;
   revision: number;
   notes: EvidenceNote[];
@@ -62,6 +63,20 @@ export interface EvidenceBoardState {
   updatedAt: string;
   /** Bounded optimistic replay history; the server also keeps durable receipts. */
   recentOperations: string[];
+}
+
+export interface EvidenceCaseSummary {
+  id: string;
+  title: string;
+  noteCount: number;
+  connectionCount: number;
+  updatedAt: string;
+}
+
+export interface EvidenceCaseCreate {
+  id: string;
+  title: string;
+  operationId: string;
 }
 
 export interface EvidenceBoardActor {
@@ -91,8 +106,26 @@ export class EvidenceBoardError extends Error {
   }
 }
 
-export function createEmptyEvidenceBoard(now = new Date().toISOString()): EvidenceBoardState {
-  return { id: "default", title: "The Case · Evidence Board", revision: 0, notes: [], connections: [], updatedAt: now, recentOperations: [] };
+export function createEmptyEvidenceBoard(now = new Date().toISOString(), caseId = "default", title = "The Case · Evidence Board"): EvidenceBoardState {
+  return { id: caseId, title, revision: 0, notes: [], connections: [], updatedAt: now, recentOperations: [] };
+}
+
+export function validateEvidenceCaseId(value: unknown, allowDefault = true) {
+  if (allowDefault && value === "default") return "default";
+  if (typeof value !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
+    throw new EvidenceBoardError("Choose a valid case.", "invalid");
+  }
+  return value.toLowerCase();
+}
+
+export function validateEvidenceCaseCreate(value: unknown): EvidenceCaseCreate {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new EvidenceBoardError("A case title is required.", "invalid");
+  const input = value as Record<string, unknown>;
+  return {
+    id: validateEvidenceCaseId(input.id, false),
+    title: text(input.title, "Case title", 120, true),
+    operationId: validateEvidenceCaseId(input.operationId, false),
+  };
 }
 
 function id(value: unknown, label: string) {
@@ -192,7 +225,7 @@ export function applyEvidenceOperation(
     case "update-note": {
       const index = noteIndex(operation.noteId);
       const note = next.notes[index];
-      if (note.revision !== operation.expectedRevision) throw new EvidenceBoardError("Another player edited this note. Review the latest version before saving your changes.", "conflict");
+      if (note.revision !== operation.expectedRevision) throw new EvidenceBoardError("Another session edited this note. Review the latest version before saving your changes.", "conflict");
       next.notes[index] = { ...note, title: operation.title, body: operation.body, color: operation.color, revision: note.revision + 1, updatedAt: now };
       break;
     }

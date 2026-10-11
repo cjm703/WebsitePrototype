@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router";
-import { ArrowLeft, Check, CheckCheck, ChevronDown, ChevronUp, GripHorizontal, Hand, Link2, Loader2, Maximize2, Pencil, Pin, Plus, RotateCcw, Search, Trash2, Users, X, ZoomIn, ZoomOut } from "lucide-react";
+import { useNavigate, useParams } from "react-router";
+import { ArrowLeft, Check, CheckCheck, ChevronDown, ChevronUp, GripHorizontal, Hand, Link2, Loader2, Lock, Maximize2, Pencil, Pin, Plus, RotateCcw, Search, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
 import {
   EVIDENCE_BOARD_WIDTH, EVIDENCE_BOARD_HEIGHT, EVIDENCE_NOTE_WIDTH, EVIDENCE_NOTE_HEIGHT,
   EVIDENCE_NOTE_COLORS, EVIDENCE_STRING_COLORS,
@@ -63,11 +63,18 @@ function ColorChoices<T extends string>({ colors, selected, onChange, label, dis
 }
 
 export function EvidenceBoardPage() {
+  const { caseId = "default" } = useParams();
+  // Remount on case changes so an old response, draft, or camera cannot leak
+  // into a different case. Pending commands remain in their own recovery keys.
+  return <EvidenceBoardContent key={caseId} caseId={caseId} />;
+}
+
+function EvidenceBoardContent({ caseId }: { caseId: string }) {
   const navigate = useNavigate();
   const session = useInterfaceSession();
   const name = safeGetItem("inet-user") || "Investigator";
   const actor = useMemo(() => ({ playerId: session.playerId, name }), [session.playerId, name]);
-  const { board, status, error, pendingOperation, runOperation, retrySave, discardPending, refresh } = useEvidenceBoard(actor);
+  const { board, status, error, pendingOperation, runOperation, retrySave, discardPending, refresh } = useEvidenceBoard(actor, caseId);
   const viewport = useRef<HTMLDivElement>(null);
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   const [view, setView] = useState<Camera>({ x: 0, y: 0, scale: 0.85 });
@@ -305,11 +312,11 @@ export function EvidenceBoardPage() {
 
   const openString = (connection: EvidenceConnection) => { setStringDraft({ ...connection }); };
   return <main className="evidence-page">
-    <div className="ev-app-toolbar"><button type="button" onClick={() => navigate("/interface")}><ArrowLeft size={14} /> Back</button><span className="ev-toolbar-divider" /><span>Evidence Board</span><span className="ev-toolbar-party"><Users size={13} /> Shared with the party</span></div>
+    <div className="ev-app-toolbar"><button type="button" onClick={() => navigate("/interface/cases")}><ArrowLeft size={14} /> Cases</button><span className="ev-toolbar-divider" /><span>Evidence Board</span><span className="ev-toolbar-party"><Lock size={13} /> DM only · Hidden from players</span></div>
     <div className="ev-workspace">
       {error && <div className="ev-error-banner" role="alert"><span>{error}</span><div>{pendingOperation ? <><button type="button" onClick={() => void retryPending()} disabled={saving}><RotateCcw size={13} /> Retry save</button><button type="button" onClick={() => setConfirmation({ kind: "discard", id: "", title: "Discard unsaved change?" })} disabled={saving}>Discard</button></> : <button type="button" onClick={() => void refresh(!board)}><RotateCcw size={13} /> Refresh board</button>}</div></div>}
       <section className="ev-case-file" aria-label="Shared case evidence">
-        <header className="ev-case-heading"><h1 className="ev-case-title-heading"><button className="ev-case-title" type="button" onClick={() => setBoardTitle(board?.title || "Evidence Board")} disabled={!canChange} title="Rename the case"><span>{board?.title || "Evidence Board"}</span><Pencil size={14} /></button></h1><div className="ev-case-meta"><div className="ev-case-count"><span>{board?.notes.length || 0} pins</span><span className="ev-count-dot">/</span><span>{board?.connections.length || 0} threads</span></div><div className={`ev-sync-status ${status}`} role="status">{saving ? <Loader2 size={14} className="ev-spin" /> : status === "ready" ? <CheckCheck size={14} /> : <span className="ev-status-dot" />}{saving ? "Saving…" : pendingOperation ? "Unsaved change" : status === "error" ? "Board needs attention" : status === "loading" ? "Loading board…" : "Shared board · saved"}</div></div></header>
+        <header className="ev-case-heading"><h1 className="ev-case-title-heading"><button className="ev-case-title" type="button" onClick={() => setBoardTitle(board?.title || "Evidence Board")} disabled={!canChange} title="Rename the case"><span>{board?.title || "Evidence Board"}</span><Pencil size={14} /></button></h1><div className="ev-case-meta"><div className="ev-case-count"><span>{board?.notes.length || 0} pins</span><span className="ev-count-dot">/</span><span>{board?.connections.length || 0} threads</span></div><div className={`ev-sync-status ${status}`} role="status">{saving ? <Loader2 size={14} className="ev-spin" /> : status === "ready" ? <CheckCheck size={14} /> : <span className="ev-status-dot" />}{saving ? "Saving…" : pendingOperation ? "Unsaved change" : status === "error" ? "Board needs attention" : status === "loading" ? "Loading board…" : "Case board · saved"}</div></div></header>
         <div className="ev-board-tools">
           <div className="ev-main-tools"><button type="button" className="ev-button ev-primary" onClick={addNote} disabled={!canChange}><Plus size={16} /> Pin a note</button>
             <div className="ev-mode-switch" role="group" aria-label="Board tool"><button type="button" aria-pressed={!connectMode} className={!connectMode ? "active" : ""} onClick={() => { setConnectMode(false); setSourceNoteId(null); }}><Hand size={15} /> Move</button><button type="button" aria-pressed={connectMode} className={connectMode ? "active" : ""} onClick={() => { setConnectMode(true); setNotice(""); }} disabled={!canChange}><Link2 size={15} /> String</button></div>
@@ -358,7 +365,7 @@ export function EvidenceBoardPage() {
                 })}
                 {board && !board.notes.length && <div className="ev-empty-wall" data-evidence-ui="true"><div className="ev-empty-pin"><Pin size={25} /></div><h2>No evidence yet</h2><button type="button" className="ev-button ev-primary" onClick={addNote} disabled={!canChange}><Plus size={15} /> Pin the first note</button></div>}
               </div>
-              {!board && <div className="ev-board-loading">{status === "loading" ? <Loader2 className="ev-spin" size={26} /> : <Pin size={26} />}<p>{status === "loading" ? "Loading shared board…" : "The shared board is unavailable."}</p>{status === "error" && <button type="button" className="ev-button" onClick={() => void refresh(true)}>Try again</button>}</div>}
+              {!board && <div className="ev-board-loading">{status === "loading" ? <Loader2 className="ev-spin" size={26} /> : <Pin size={26} />}<p>{status === "loading" ? "Loading case board…" : "This case board is unavailable."}</p>{status === "error" && <button type="button" className="ev-button" onClick={() => void refresh(true)}>Try again</button>}</div>}
             </div>
           </div>
           <aside className="ev-evidence-index" aria-label="Evidence index"><button type="button" className="ev-index-heading" aria-expanded={indexOpen} onClick={() => setIndexOpen(!indexOpen)}><span><Search size={14} /> Evidence index</span>{indexOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
@@ -376,7 +383,7 @@ export function EvidenceBoardPage() {
       <label className="ev-field">Title<input maxLength={140} required value={noteDraft.title} disabled={saving || !!pendingOperation} placeholder="Note title" onChange={(event) => setNoteDraft({ ...noteDraft, title: event.target.value })} /></label>
       <label className="ev-field">Notes<textarea rows={8} maxLength={6000} value={noteDraft.body} disabled={saving || !!pendingOperation} placeholder="Write what the party knows, or what you think it means." onChange={(event) => setNoteDraft({ ...noteDraft, body: event.target.value })} /><span className="ev-field-help">{noteDraft.body.length.toLocaleString()} / 6,000 characters</span></label>
       <div className="ev-field"><span>Paper color</span><ColorChoices colors={EVIDENCE_NOTE_COLORS} selected={noteDraft.color} label="Note paper color" disabled={saving || !!pendingOperation} onChange={(color) => setNoteDraft({ ...noteDraft, color })} /></div>
-      {draftConflict && <div className="ev-draft-conflict" role="alert">{currentDraftNote ? <><p>This note was edited by another player. Your draft is still here.</p><button type="button" className="ev-button" onClick={() => setNoteDraft({ ...currentDraftNote, isNew: false, expectedRevision: currentDraftNote.revision })}>Load their version</button></> : <p>This note was removed from the board. You can pin your draft as a new note.</p>}</div>}
+      {draftConflict && <div className="ev-draft-conflict" role="alert">{currentDraftNote ? <><p>This note was edited in another session. Your draft is still here.</p><button type="button" className="ev-button" onClick={() => setNoteDraft({ ...currentDraftNote, isNew: false, expectedRevision: currentDraftNote.revision })}>Load saved version</button></> : <p>This note was removed from the board. You can pin your draft as a new note.</p>}</div>}
       {error && <p className="ev-form-error" role="alert">{error}</p>}
       <div className="ev-modal-actions"><button type="button" className="ev-button" onClick={() => setNoteDraft(null)} disabled={saving}>Close</button><button type="submit" className="ev-button ev-primary" disabled={saving || !noteDraft.title.trim()}>{saving ? <Loader2 size={14} className="ev-spin" /> : <Pin size={14} />}{pendingOperation ? "Retry save" : draftConflict ? currentDraftNote ? "Replace with my draft" : "Pin as a new note" : noteDraft.isNew ? "Pin to the wall" : "Save note"}</button></div>
     </form></BoardModal>}

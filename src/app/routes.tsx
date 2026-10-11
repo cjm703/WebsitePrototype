@@ -1,5 +1,5 @@
 import React from "react";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
 import { RootLayout } from "./components/root-layout";
 import { LoginPage } from "./components/login-page";
 import { RequireDMRoute } from "./components/require-dm-route";
@@ -34,7 +34,6 @@ const interfaceChildren = [
   { path: "game", lazy: lazyRoute(() => import("./components/game"), (module) => module.Game) },
   { path: "customization", lazy: lazyRoute(() => import("./components/customization-page"), (module) => module.CustomizationPage) },
   { path: "community", lazy: lazyRoute(() => import("./components/community-page"), (module) => module.CommunityPage) },
-  { path: "evidence-board", lazy: lazyRoute(() => import("./components/evidence-board-page"), (module) => module.EvidenceBoardPage) },
   { path: "commerce", lazy: lazyRoute(() => import("./components/commerce-page"), (module) => module.CommercePage) },
   { path: "calendar", lazy: lazyRoute(() => import("./components/calendar-page"), (module) => module.CalendarPage) },
   { path: "session-log", lazy: lazyRoute(() => import("./components/session-log"), (module) => module.SessionLog) },
@@ -43,6 +42,9 @@ const interfaceChildren = [
     Component: RequireDMRoute,
     children: [
       { path: "dm-area", lazy: lazyRoute(() => import("./components/dm-area"), (module) => module.DMArea) },
+      { path: "cases", lazy: lazyRoute(() => import("./components/evidence-cases-page"), (module) => module.EvidenceCasesPage) },
+      { path: "cases/:caseId", lazy: lazyRoute(() => import("./components/evidence-board-page"), (module) => module.EvidenceBoardPage) },
+      { path: "evidence-board", element: <Navigate to="/interface/cases" replace /> },
       { path: "wiki-studio", lazy: lazyRoute(() => import("./components/wiki-studio"), (module) => module.WikiStudio) },
       { path: "wiki-editor/new", lazy: lazyRoute(() => import("./components/wiki-editor"), (module) => module.WikiEditor) },
       { path: "wiki-editor/:id", lazy: lazyRoute(() => import("./components/wiki-editor"), (module) => module.WikiEditor) },

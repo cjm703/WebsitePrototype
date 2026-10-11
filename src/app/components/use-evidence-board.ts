@@ -8,8 +8,9 @@ import { useVisibilityInterval } from "./use-visibility";
 type BoardStatus = "loading" | "ready" | "saving" | "error";
 
 /** Keep a failed command, rather than a separate local copy of the shared board. */
-export function useEvidenceBoard(actor: EvidenceBoardActor) {
-  const pendingKey = `inet-evidence-pending-${actor.playerId}`;
+export function useEvidenceBoard(actor: EvidenceBoardActor, caseId = "default") {
+  // Preserve the original board's recovery key; new cases have isolated queues.
+  const pendingKey = caseId === "default" ? `inet-evidence-pending-${actor.playerId}` : `inet-evidence-pending-${actor.playerId}:case:${caseId}`;
   const [board, setBoard] = useState<EvidenceBoardState | null>(null);
   const [status, setStatus] = useState<BoardStatus>("loading");
   const [error, setError] = useState("");
@@ -42,7 +43,7 @@ export function useEvidenceBoard(actor: EvidenceBoardActor) {
     readingRef.current = true;
     const timeout = window.setTimeout(() => controller.abort(), 15_000);
     try {
-      let next = await loadEvidenceBoard(controller.signal);
+      let next = await loadEvidenceBoard(caseId, controller.signal);
       if (!mounted.current || generation !== readGeneration.current || savingRef.current) return;
       confirmedBoardRef.current = next;
       if (initial) {
@@ -56,7 +57,7 @@ export function useEvidenceBoard(actor: EvidenceBoardActor) {
           pendingRef.current = retained;
           setPendingOperation(retained);
           try { next = applyEvidenceOperation(next, retained, actorRef.current); } catch { /* Server retry resolves stale commands. */ }
-          setError("An unsaved change was recovered. Retry it to share it with the party, or discard it.");
+          setError("An unsaved change was recovered for this case. Retry saving it, or discard it.");
           setStatus("error");
         } else {
           setError("");
@@ -70,14 +71,14 @@ export function useEvidenceBoard(actor: EvidenceBoardActor) {
     } catch (cause) {
       if (!mounted.current || generation !== readGeneration.current) return;
       setError(boardRef.current
-        ? "The shared board could not refresh. Your notes are still visible; try again."
-        : "The shared board could not be opened. Please try again.");
+        ? "This case board could not refresh. Your notes are still visible; try again."
+        : "This case board could not be opened. Please try again.");
       setStatus("error");
     } finally {
       if (generation === readGeneration.current) readingRef.current = false;
       window.clearTimeout(timeout);
     }
-  }, [acceptBoard, pendingKey]);
+  }, [acceptBoard, pendingKey, caseId]);
 
   useEffect(() => {
     mounted.current = true;
@@ -107,7 +108,7 @@ export function useEvidenceBoard(actor: EvidenceBoardActor) {
     saveController.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 15_000);
     try {
-      const next = await applyEvidenceBoardOperation(operation, controller.signal);
+      const next = await applyEvidenceBoardOperation(operation, caseId, controller.signal);
       safeRemoveItem(pendingKey);
       if (!mounted.current) return true;
       pendingRef.current = null;
@@ -121,19 +122,19 @@ export function useEvidenceBoard(actor: EvidenceBoardActor) {
         && cause.code !== "EVIDENCE_BOARD_BUSY" && cause.status !== 408 && cause.status !== 429) {
         // Rejected commands are safe to clear; uncertain network/busy results retain their receipt ID.
         const current = cause.body.state as EvidenceBoardState | undefined;
-        if (current) acceptBoard(current);
+        if (current?.id === caseId) acceptBoard(current);
         else if (confirmedBoardRef.current) acceptBoard(confirmedBoardRef.current);
         pendingRef.current = null;
         setPendingOperation(null);
         safeRemoveItem(pendingKey);
         setError(cause.status === 409 && operation.type === "update-note"
-          ? "Another player changed this note. Your draft is kept below; load their version or explicitly save yours over it."
+          ? "Another session changed this note. Your draft is kept below; load the saved version or explicitly save yours over it."
           : cause.message);
       } else {
         const retention = retainedOnDevice.current ? "kept on this device" : "kept in this tab; keep the page open";
         setError(cause instanceof ApiRequestError && cause.code === "EVIDENCE_BOARD_BUSY"
-          ? `Other players are updating the board. Your change is ${retention}; retry saving in a moment.`
-          : `Your change has not been confirmed. It is ${retention}; retry saving to share it with the party.`);
+          ? `Another session is updating this case board. Your change is ${retention}; retry saving in a moment.`
+          : `Your change has not been confirmed. It is ${retention}; retry saving it to this case.`);
       }
       setStatus("error");
       return false;
@@ -141,7 +142,7 @@ export function useEvidenceBoard(actor: EvidenceBoardActor) {
       savingRef.current = false;
       window.clearTimeout(timeout);
     }
-  }, [acceptBoard, pendingKey]);
+  }, [acceptBoard, pendingKey, caseId]);
 
   const runOperation = useCallback(async (operation: EvidenceBoardOperation): Promise<boolean> => {
     if (!boardRef.current || savingRef.current || pendingRef.current) return false;

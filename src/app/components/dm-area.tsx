@@ -7,7 +7,7 @@ import {
   ShieldAlert, Package, CreditCard, FileText, Users,
   Trash2, Plus, Save, X, Edit, Tag, ChevronDown, ChevronRight, ArrowLeft, ArrowRight,
   Undo2, AlertTriangle, Paintbrush, Gamepad2, SmilePlus, Lock, Unlock, GitBranch, CalendarDays,
-  Newspaper, Copy, Zap, ChevronUp, Images, BookOpen, Server, Hammer,
+  Newspaper, Copy, Zap, ChevronUp, Images, BookOpen, Server, Hammer, FolderOpen,
 } from "lucide-react";
 import type { NodeTree } from "./node-trees";
 import {
@@ -1607,20 +1607,36 @@ const handleSaveItem = async () => {
             </div>
             <p className="text-[12px]" style={S_LABEL}>Campaign management and player content administration</p>
           </div>
-          <button
-            onClick={() => navigate("/interface/wiki-studio")}
-            className={`${retro.raised} px-4 py-3 text-left hover:bg-[#1E1E58] transition-colors flex items-center gap-3`}
-            style={{ color: "#CFE0FF", background: "#121D46", borderColor: "#31578A" }}
-          >
-            <div className={`${retro.sunken} p-2`} style={{ background: "#081129" }}>
-              <BookOpen size={18} style={S_ACCENT} />
-            </div>
-            <div>
-              <div className="text-[12px] font-bold" style={S_ACCENT}>Open Wiki Studio</div>
-              <div className="text-[10px]" style={S_LABEL}>Create, organize, and edit I-Net Wiki articles.</div>
-            </div>
-            <ArrowRight size={14} style={S_ACCENT} />
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={() => navigate("/interface/cases")}
+              className={`${retro.raised} px-4 py-3 text-left hover:brightness-125 transition-colors flex items-center gap-3`}
+              style={{ color: "#D3E7FC", background: "#080F1A", borderColor: "#245582" }}
+            >
+              <div className={`${retro.sunken} p-2`} style={{ background: "#050C16" }}>
+                <FolderOpen size={18} style={{ color: "#69BFFF" }} />
+              </div>
+              <div>
+                <div className="text-[12px] font-bold" style={{ color: "#8DC9F2" }}>Cases</div>
+                <div className="text-[10px]" style={{ color: "#9FB8D5" }}>Open case files and their evidence boards.</div>
+              </div>
+              <ArrowRight size={14} style={{ color: "#69BFFF" }} />
+            </button>
+            <button
+              onClick={() => navigate("/interface/wiki-studio")}
+              className={`${retro.raised} px-4 py-3 text-left hover:bg-[#1E1E58] transition-colors flex items-center gap-3`}
+              style={{ color: "#CFE0FF", background: "#121D46", borderColor: "#31578A" }}
+            >
+              <div className={`${retro.sunken} p-2`} style={{ background: "#081129" }}>
+                <BookOpen size={18} style={S_ACCENT} />
+              </div>
+              <div>
+                <div className="text-[12px] font-bold" style={S_ACCENT}>Open Wiki Studio</div>
+                <div className="text-[10px]" style={S_LABEL}>Create, organize, and edit I-Net Wiki articles.</div>
+              </div>
+              <ArrowRight size={14} style={S_ACCENT} />
+            </button>
+          </div>
         </div>
 
         {/* Nav Tabs */}
