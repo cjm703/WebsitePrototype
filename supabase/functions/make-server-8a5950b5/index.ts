@@ -3,6 +3,7 @@ import { cors } from "npm:hono/cors";
 import { logger } from "npm:hono/logger";
 import { createClient } from "jsr:@supabase/supabase-js@2.49.8";
 import * as kv from "./kv_store.ts";
+import { registerEvidenceBoardRoutes } from "./evidence-board.ts";
 import {
   normalizeWorkshopAccess,
   normalizeWorkshopBlueprint,
@@ -1462,6 +1463,7 @@ function workshopBuildNeedsMessage(quote: WorkshopRecord) {
 }
 
 function registerRoutes(prefix: string) {
+  registerEvidenceBoardRoutes(app, prefix, { admin, resolveSessionPlayerId, requireApiKey });
   app.get(`${prefix}/health`, (c) => {
     return c.json({ status: "ok", prefix });
   });

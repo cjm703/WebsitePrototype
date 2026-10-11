@@ -3,7 +3,7 @@ import { logoutPlayerSession } from "@/lib/player-state-api";
 import { useNavigate, Navigate } from "react-router";
 import { retro } from "./retro-styles";
 import { S_MUTED, S_SUBTLE, S_TEXT, S_RED, S_ACCENT, S_GREEN_BTN, SUNKEN_INPUT } from "./shared-styles";
-import { Search, FileText, Building2, Map, ShieldAlert, LogOut, Bell, User, ArrowRight, AlertCircle, X, History, Trash2, ChevronDown, ChevronRight, MessageSquareWarning, Send, Cat, Paintbrush, Users, CalendarDays, Cloud, CloudRain, CloudDrizzle, CloudLightning, CloudFog, Snowflake, Wind, Store, Swords } from "lucide-react";
+import { Search, FileText, Building2, Map, ShieldAlert, LogOut, Bell, User, ArrowRight, AlertCircle, X, History, Trash2, ChevronDown, ChevronRight, MessageSquareWarning, Send, Cat, Paintbrush, Users, CalendarDays, Cloud, CloudRain, CloudDrizzle, CloudLightning, CloudFog, Snowflake, Wind, Store, Swords, Pin } from "lucide-react";
 import { submitReport } from "./error-logger";
 import { safeGetItem, safeRemoveItem, safeGetJson, safeSetJson } from "./safe-storage";
 import mascotImg from "@/assets/figma/Gnarpy_Boss1.png";
@@ -407,6 +407,13 @@ export function IntelliInterface() {
       icon: Users,
       description: "Share updates and messages with your party",
       details: sectionDetails.community,
+    },
+    {
+      name: "Evidence Board",
+      path: "/interface/evidence-board",
+      icon: Pin,
+      description: "Pin clues, share notes, and connect the case with colored string.",
+      details: "A shared evidence wall for your party's investigation.",
     },
     {
       name: "Personal Files",

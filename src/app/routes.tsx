@@ -34,6 +34,7 @@ const interfaceChildren = [
   { path: "game", lazy: lazyRoute(() => import("./components/game"), (module) => module.Game) },
   { path: "customization", lazy: lazyRoute(() => import("./components/customization-page"), (module) => module.CustomizationPage) },
   { path: "community", lazy: lazyRoute(() => import("./components/community-page"), (module) => module.CommunityPage) },
+  { path: "evidence-board", lazy: lazyRoute(() => import("./components/evidence-board-page"), (module) => module.EvidenceBoardPage) },
   { path: "commerce", lazy: lazyRoute(() => import("./components/commerce-page"), (module) => module.CommercePage) },
   { path: "calendar", lazy: lazyRoute(() => import("./components/calendar-page"), (module) => module.CalendarPage) },
   { path: "session-log", lazy: lazyRoute(() => import("./components/session-log"), (module) => module.SessionLog) },
