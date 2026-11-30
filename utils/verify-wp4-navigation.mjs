@@ -66,6 +66,7 @@ try {
     assert(html.includes("Keeps the campaign log"));
     html=renderApplication("/interface");
     assert(html.includes("wp-briar-layout"));assert(html.includes("wp-foldout-vine"));assert(html.includes("Blackthorn by John Henry Dearle, 1892"));
+    assert.doesNotMatch(html, /wp-footer|>Local campaign</, "Campaign pages must omit the shared footer");
     let position=-1;for(const section of navigation.mainSections){const next=html.indexOf(`aria-label="Open ${section.label}"`);assert(next>position,`${section.label} must appear in the selected order`);position=next;}
     assert(!html.includes('class="wp-sidebar'));
     assert(!html.includes('aria-label="Open Quests"'));

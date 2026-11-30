@@ -258,7 +258,6 @@ export function WonderlandApp() {
           editCombatant={actor=>edit("combatant",actor)} openSettings={()=>setDialog("settings")} profileId={session?.profileId} isDM={isDM}
           status={readError || externalChange ? "Saving paused" : saveError ? "Save failed" : "Available"}/>}/>
       </Routes>}
-      <footer className="wp-footer"><span>WONDERLAND PROJECT 4</span><span>Local campaign</span></footer>
     </main><FoldoutMargin/></div><ArtworkCredits/></div>
     {editor&&<RecordEditor editor={editor} close={()=>setEditor(null)} save={saveRecord} remove={removeRecord}/>}
     {dialog==="settings"&&<CampaignSettings campaign={campaign} close={()=>setDialog(null)} rename={name=>update(c=>({...c,name}))} restore={value=>{setReadError(null);setExternalChange(false);update(()=>value);}}/>}

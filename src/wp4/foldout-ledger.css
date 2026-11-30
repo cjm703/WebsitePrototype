@@ -129,7 +129,6 @@
 .wp-foldout-layout.wp-briar-home .wp-page-heading h1{font-size:50px;line-height:1.13}
 .wp-foldout-layout .wp-section-tabs{padding-bottom:6px;margin-bottom:14px;row-gap:4px}
 .wp-foldout-project{display:block;font:italic 27px/1.3 var(--wp-serif);color:var(--wp-user-accent);margin-top:10px}
-.wp-foldout-layout .wp-footer{margin-top:auto;padding-top:17px}
 .wp-foldout-home-records{min-width:0;margin-bottom:28px}
 .wp-foldout-layout .wp-foldout-home-records .wp-interface-search{margin-bottom:28px}
 .wp-foldout-home-record{padding:22px 0;min-width:0;border-top:3px double var(--wp-outline);overflow-wrap:anywhere}
@@ -311,7 +310,6 @@
   .wp-calendar-date-parts{grid-template-columns:minmax(0,1fr);gap:14px}
   .wp-foldout-ruled{margin-bottom:22px}
   .wp-foldout-tools nav{grid-template-columns:minmax(0,1fr)}
-  .wp-foldout-layout .wp-footer{margin-top:23px}
   .wp-foldout-layout .wp-mode-buttons button{padding:13px 8px;gap:6px;justify-content:center;flex-wrap:wrap}
   .wp-foldout-layout .wp-mode-buttons button>span{white-space:nowrap;overflow-wrap:normal}
   .wp-foldout-layout .wp-mode-buttons button svg{width:17px;height:17px}

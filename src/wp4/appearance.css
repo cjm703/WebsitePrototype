@@ -17,7 +17,7 @@
 html, body, .wp-main-wrap { background: var(--wp-user-background); color: var(--wp-user-text); }
 .wp-topbar, .wp-panel, .wp-stat-row, .wp-record-button, .wp-discover-card, .wp-dialog, .wp-search,
 .wp-campaign-select, .wp-filter-select select, .wp-field input, .wp-field textarea, .wp-field select, .wp-combatant { background: var(--wp-user-panel); color: var(--wp-user-text); border-color: var(--wp-outline); }
-.wp-topbar, .wp-footer, .wp-panel-heading, .wp-stat+.wp-stat, .wp-form-actions, .wp-settings-section,
+.wp-topbar, .wp-panel-heading, .wp-stat+.wp-stat, .wp-form-actions, .wp-settings-section,
 .wp-attributes, .wp-column-title, .wp-session-index, .wp-reward, .wp-roll-history,
 .wp-compact-list>a+a, .wp-hp-controls, .wp-dialog-head { border-color: var(--wp-outline); }
 .wp-page-heading h1, .wp-panel-heading h2, .wp-empty h3, .wp-stat strong, .wp-discover h2,
@@ -28,7 +28,7 @@ html, body, .wp-main-wrap { background: var(--wp-user-background); color: var(--
 .wp-record-button p, .wp-form-hint, .wp-help, .wp-settings-section p, .wp-column-empty,
 .wp-compact-list p, .wp-latest>p, .wp-panel-heading>a, .wp-inline-link, .wp-filter-select,
 .wp-field>span, .wp-field input, .wp-field textarea, .wp-field select, .wp-eyebrow,
-.wp-topbar-left, .wp-topbar-project, .wp-footer, .wp-footer>span:first-child,
+.wp-topbar-left, .wp-topbar-project,
 .wp-save-status, .wp-mini-stats span, .wp-search, .wp-search input, .wp-combat-name>span,
 .wp-hp-controls small, .wp-dice-result>span, .wp-roll-history>div, .wp-quote p,
 .wp-topbar-right .wp-icon-button, .wp-appearance-panel>p, .wp-color-field { color: var(--wp-muted-text); }
