@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Navigate, useParams } from "react-router";
 import { armorClass, balance, changeHealth, endEffectTurn, grantItem, putRecord, type InformationRecord, type SourceRecord } from "./campaign-model";
 import { ATTRIBUTES, id, type Character } from "./model";
+import { TREASURY } from "./navigation";
 import { NodeProgress, Talents } from "./node-trees";
 import { Action, EditorDialog, EmptyState, Metric, PageActions, Panel, SetupLink, dateLabel, gold, type FormField, type PageProps } from "./ui";
 import { FilterInput, FilterSelect, IndexButton, MissingCharacter, PERSONAL_PATH, PersonalIdentity, SubTabs, Workspace, choicesFrom, matchesSearch, usePersonalCharacter, type Role } from "./workspace";
@@ -276,9 +277,9 @@ function Inventory({ campaign, update, character, equippedOnly = false }: Charac
   </>;
 }
 
-function PersonalMoney({ campaign, character }: CharacterPage) {
+function PersonalMoney({ campaign, character, isDM }: CharacterPage) {
   const ledger = campaign.ledger.filter(row => row.characterId === character.id);
-  return <Panel title="Money Tracker" actions={<SetupLink to={`/interface/commerce/treasury?account=${encodeURIComponent(character.id)}`}>Open treasury</SetupLink>}>
+  return <Panel title="Money Tracker" actions={!isDM && <SetupLink to={TREASURY}>Open treasury</SetupLink>}>
     <div className="wp-feature-metrics"><Metric label="Character balance" value={gold(balance(campaign, character.id))}/><Metric label="Party balance" value={gold(balance(campaign))}/></div>
     {ledger.length ? <ul className="wp-workspace-card-list">
       {ledger.map(row => <li key={row.id}><strong>{row.title}</strong><p className="wp-help">{dateLabel(row.date)} · {row.amount > 0 ? "+" : ""}{gold(row.amount)}</p></li>)}

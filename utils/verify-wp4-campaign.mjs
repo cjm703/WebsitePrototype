@@ -234,12 +234,12 @@ try {
     "interface/combat":"Table log",
     "interface/combat/music":"Playlist",
     "interface/commerce":"Shop Directory",
-    "interface/commerce/treasury":"Transaction history",
-    "interface/commerce/treasury?view=receipts":"Purchase receipts",
-    "interface/commerce/loans":"Loan offers",
+    "interface/commerce/treasury":"Transaction History",
+    "interface/commerce/treasury?view=receipts":"Transaction History",
     "interface/intelli-maps":"Reset view",
     "interface/dm-area":"Administration",
     "interface/dm-area/players":"Archived profiles",
+    "interface/dm-area/receipts":"Purchase receipts",
     "interface/dm-area/status":"Browser storage",
     "interface/dm-area/library":"Status effects",
     "interface/dm-area/cards":"New card",
@@ -263,6 +263,31 @@ try {
       assert(html.includes(expected),`Route ${route} must render ${expected}`);
       assert(!html.includes("Page not found"),`Route ${route} must resolve`);
     }
+    const viewer={profileId:character.id};
+    let finance=rules.recordGold({...afterReturn,characters:[character,payer]},20,"Own cash deposit","Starting funds","",character.id);
+    finance=rules.recordGold(finance,20,"Another account deposit","Starting funds","",payer.id);
+    finance=rules.purchaseOrder(finance,character.id,[{shopId:"",itemId:"iron",quantity:1}],character.id,"personal-receipt");
+    const treasury="interface/commerce/treasury";
+    const personalHistory=renderPage(finance,`${treasury}?view=receipts&account=${payer.id}`,viewer);
+    assert(personalHistory.includes("Own cash deposit"));
+    assert(personalHistory.includes("receipt=personal-receipt"));
+    for (const other of ["Another account deposit","Party treasury",`receipt=${receipt.id}`,"All receipts"]) {
+      assert(!personalHistory.includes(other),`Personal Treasury must omit ${other}`);
+    }
+    const personalReceipt=renderPage(finance,`${treasury}?receipt=personal-receipt`,viewer);
+    assert(personalReceipt.includes("Payment transactions"));
+    assert(!personalReceipt.includes("Return or refund"));
+    const receivedReceipt=renderPage(finance,`${treasury}?receipt=${receipt.id}`,viewer);
+    assert(receivedReceipt.includes("Checkout receipt"));
+    assert(!receivedReceipt.includes("Payment transactions"),"The recipient can open the receipt for a party purchase");
+    const unauthorized=renderPage(finance,`${treasury}?receipt=${receipt.id}`,{profileId:payer.id});
+    assert(unauthorized.includes("Receipt unavailable"));
+    const dmTreasury=renderPage(finance,treasury);
+    assert(dmTreasury.includes("Party treasury"));
+    assert(!dmTreasury.includes("Own cash deposit")&&!dmTreasury.includes("personal-receipt"));
+    const dmReceipts=renderPage(finance,"interface/dm-area/receipts");
+    assert(dmReceipts.includes("receipt=personal-receipt")&&dmReceipts.includes(`receipt=${receipt.id}`));
+    assert(renderPage(finance,"interface/dm-area/receipts",viewer).includes("DM profile required"));
   } finally { console.error=originalError; }
   console.log(`WP4 campaign checks passed: empty defaults, old backups, atomic checkout, item returns and partial refunds, material consumption, timed effects, node editing and progression, and ${Object.keys(routes).length} rendered routes.`);
 }finally{await vite.close();}

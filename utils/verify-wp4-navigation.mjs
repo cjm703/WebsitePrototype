@@ -10,10 +10,11 @@ try {
   const calendar=await vite.ssrLoadModule("/src/wp4/campaign-calendar.ts");
   const moon=await vite.ssrLoadModule("/src/wp4/moon-phase.ts");
   assert.deepEqual(navigation.mainSections.map(s=>s.label),["Interface","Personal Files","Wiki","Combat","Commerce","Map","DM Area"]);
-  const mappings={"/quests":"/interface","/codex":"/interface/inet-search","/treasury":"/interface/commerce/treasury","/workshop":"/interface","/strongholds":"/interface","/community":"/interface","/interface/community":"/interface","/interface/nexus-nomad/example":"/interface","/investigations":"/interface/cases","/profiles":"/","/codex/article":"/interface/inet-page/article"};
+  const mappings={"/quests":"/interface","/codex":"/interface/inet-search","/treasury":"/interface/commerce/treasury","/interface/loan":"/interface/commerce/treasury","/interface/commerce/loans":"/interface/commerce/treasury","/workshop":"/interface","/strongholds":"/interface","/community":"/interface","/interface/community":"/interface","/interface/nexus-nomad/example":"/interface","/investigations":"/interface/cases","/profiles":"/","/codex/article":"/interface/inet-page/article"};
   for(const[oldPath,newPath]of Object.entries(mappings))assert.equal(navigation.canonicalPath(oldPath),newPath);
   for(const section of ["personal-files","dm-area"])for(const retired of ["quests","workshop"])assert.equal(navigation.canonicalPath(`/interface/${section}/${retired}`),"/interface");
   assert.deepEqual(navigation.sectionTabs.personal.map(tab=>tab.label),["Character","Progression","Inventory","Cards","Information"]);
+  assert.deepEqual(navigation.sectionTabs.commerce.map(tab=>tab.label),["Shops","Treasury"]);
   assert(navigation.sectionTabs.dm.every(tab=>!["Quests","Workshop"].includes(tab.label)));
   assert.equal(navigation.sectionForPath(mappings["/treasury"]).label,"Commerce");
   assert.equal(navigation.sectionForPath(mappings["/investigations"]).label,"DM Area");
@@ -22,6 +23,7 @@ try {
   assert.equal(navigation.sectionForPath("/interface/inet-news").label,"Wiki");
   assert(navigation.isDMPath("/interface/cases/example"));
   assert(navigation.isDMPath("/interface/wiki-editor/new"));
+  assert(navigation.isDMPath("/interface/dm-area/receipts"));
   assert(!navigation.isDMPath("/interface/commerce/treasury"));
 
   const values=new Map([["inet-session-token","original-session"]]);
@@ -46,11 +48,16 @@ try {
   const {renderApplication}=await vite.ssrLoadModule("/utils/wp4-render-fixture.tsx");
   const originalError=console.error;console.error=(...args)=>{if(!String(args[0]).includes("useLayoutEffect does nothing on the server"))originalError(...args);};
   try {
-    let html=renderApplication("/");assert(html.includes("Select profile"));assert(html.includes("WP4 Login"));assert(!html.includes("Open Commerce"));
+    local.set(model.STORAGE_KEY,JSON.stringify(model.newCampaign()));
+    let html=renderApplication("/");assert(html.includes("Select profile"));assert(html.includes("Enter the campaign"));assert(!html.includes("Open Commerce"));
+    for (const removed of ["Profile register","Campaign records","The campaign book","❧","Field notes","No player profiles yet","Local profiles on this browser","wp-book-folio"]) {
+      assert(!html.includes(removed),`Login must omit ${removed}`);
+    }
+    local.set(model.STORAGE_KEY,JSON.stringify(campaign));
     assert(html.includes("Blackthorn by John Henry Dearle, 1892"));assert(html.includes("No Known Copyright Restrictions"));
     assert(html.includes("wp-foldout-vine"));assert(html.includes("/wp4-assets/licenses/IM-Fell-English-OFL.txt"));
     sessions.startSession(window.sessionStorage,"dm");
-    html=renderApplication("/");assert(html.includes("WP4 Login"),"The starting URL must remain the login page even with an existing local session");
+    html=renderApplication("/");assert(html.includes("Enter the campaign"),"The starting URL must remain the login page even with an existing local session");
     html=renderApplication("/interface");
     assert(html.includes("wp-briar-layout"));assert(html.includes("wp-foldout-vine"));assert(html.includes("Blackthorn by John Henry Dearle, 1892"));
     let position=-1;for(const section of navigation.mainSections){const next=html.indexOf(`aria-label="Open ${section.label}"`);assert(next>position,`${section.label} must appear in the selected order`);position=next;}
@@ -65,6 +72,9 @@ try {
     assert(html.includes('href="/interface/session-log?session=session-new"'));assert(html.includes("Read session notes"));
     html=renderApplication("/interface/session-log?session=session-new");
     assert(html.includes("Latest session notes"));assert(!html.includes("Earlier session notes"));
+    html=renderApplication("/interface/inet-search");
+    assert(!html.includes("wp-book-folio"));
+    assert(!html.includes("People, places, campaign history, and rules."));
     for(const removed of ['aria-label="Open Community"','aria-label="Open Headquarters"','aria-label="Roll dice"',"Saved on this browser","Record each session.","Next event","Campaign news","New campaign"])assert(!html.includes(removed),`${removed} must not remain on Interface`);
     for (const path of ["/interface/personal-files","/interface/dm-area"]) {
       html=renderApplication(path);

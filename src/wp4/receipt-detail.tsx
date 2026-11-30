@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from "react";
 import { receiptAdjustmentModes, type PurchaseReceipt, type ReceiptAdjustmentMode, type ReceiptLine } from "./campaign-model";
 import { adjustReceipt, receiptAdjustmentLimit, receiptCredit, receiptLineStatus, summarizeReceipt } from "./receipt-adjustments";
 import { id } from "./model";
-import { Action, ModalFrame, Panel, gold, type PageProps } from "./ui";
+import { Action, ModalFrame, Panel, dateLabel, gold, type PageProps } from "./ui";
 
 export function ReceiptStamps({ summary }: { summary: ReturnType<typeof summarizeReceipt> }) {
   if (!summary.refundStatus && !summary.hasReturns) return null;
@@ -12,14 +12,15 @@ export function ReceiptStamps({ summary }: { summary: ReturnType<typeof summariz
   </ul>;
 }
 
-export function ReceiptDetail({ receipt, campaign, update, isDM, back }: PageProps & {
-  receipt: PurchaseReceipt; isDM: boolean; back: () => void;
+export function ReceiptDetail({ receipt, campaign, update, isDM, showPayments, back, backLabel }: PageProps & {
+  receipt: PurchaseReceipt; isDM: boolean; showPayments: boolean; back: () => void; backLabel: string;
 }) {
   const [adjusting, setAdjusting] = useState<ReceiptLine | null>(null);
   const history = campaign.receiptAdjustments.filter(row => row.receiptId === receipt.id);
   const summary = summarizeReceipt(receipt, history);
+  const entries = showPayments ? campaign.ledger.filter(row => row.receiptId === receipt.id && (row.characterId || "") === receipt.accountId) : [];
   return <>
-    <Panel title="Checkout receipt" actions={<Action secondary onClick={back}>Back to receipts</Action>}>
+    <Panel title="Checkout receipt" actions={<Action secondary onClick={back}>{backLabel}</Action>}>
       <div className="wp-receipt-mark-line">
         <time className="wp-help" dateTime={receipt.purchasedAt}>{new Date(receipt.purchasedAt).toLocaleString()}</time>
         <ReceiptStamps summary={summary}/>
@@ -47,6 +48,14 @@ export function ReceiptDetail({ receipt, campaign, update, isDM, back }: PagePro
           </tr>;
         })}</tbody>
       </table></div>
+      {entries.length > 0 && <details className="wp-receipt-ledger">
+        <summary>Payment transactions</summary>
+        <ul className="wp-workspace-card-list">{entries.map(entry => <li className="wp-history-entry" key={entry.id}>
+          <div><strong>{entry.title}</strong><small>{dateLabel(entry.date)}{entry.category && ` · ${entry.category}`}</small>
+            {entry.note && <p className="wp-preserve-text">{entry.note}</p>}</div>
+          <strong className="wp-history-amount">{entry.amount > 0 ? "+" : ""}{gold(entry.amount)}</strong>
+        </li>)}</ul>
+      </details>}
     </Panel>
     {history.length > 0 && <Panel title="Returns and refunds">
       <ul className="wp-workspace-card-list">{history.map(row => {

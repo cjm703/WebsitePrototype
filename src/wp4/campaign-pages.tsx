@@ -1,7 +1,7 @@
-import { Navigate, Route, Routes, useParams } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import type { Character, Combatant } from "./model";
 import { Calendar, Games, Timeline } from "./content-pages";
-import { Loans, Treasury } from "./economy-pages";
+import { ManageReceipts, Treasury } from "./economy-pages";
 import { Market } from "./market-page";
 import { Library } from "./management-pages";
 import { Talents } from "./node-trees";
@@ -16,6 +16,7 @@ import { Atlas } from "./map-page";
 import { InvestigationBoard, Investigations } from "./investigations";
 import { EmptyState, SetupLink, type PageProps } from "./ui";
 import type { Role } from "./workspace";
+import { TREASURY } from "./navigation";
 
 type Props = PageProps & Role & {
   commitCommerce?: PageProps["update"];
@@ -24,11 +25,6 @@ type Props = PageProps & Role & {
   openSettings: () => void;
   status?: StorageStatus;
 };
-
-function CreditsBookmark() {
-  const { playerId } = useParams();
-  return <Navigate replace to={`/interface/commerce/treasury${playerId ? `?account=${encodeURIComponent(playerId)}` : ""}`}/>;
-}
 
 export function CampaignPages(props: Props) {
   return <Routes>
@@ -46,12 +42,12 @@ export function CampaignPages(props: Props) {
     <Route path="interface/combat/music" element={<CombatMusic {...props}/>}/>
     <Route path="interface/commerce" element={<Market {...props}/>}/>
     <Route path="interface/commerce/treasury" element={<Treasury {...props}/>}/>
-    <Route path="interface/commerce/loans" element={<Loans {...props}/>}/>
-    <Route path="interface/credits" element={<CreditsBookmark/>}/>
-    <Route path="interface/credits/:playerId" element={<CreditsBookmark/>}/>
+    <Route path="interface/credits" element={<Navigate replace to={TREASURY}/>}/>
+    <Route path="interface/credits/:playerId" element={<Navigate replace to={TREASURY}/>}/>
     <Route path="interface/intelli-maps" element={<Atlas {...props}/>}/>
     <Route path="interface/dm-area" element={<CampaignTools {...props}/>}/>
     <Route path="interface/dm-area/players" element={<PlayersAdmin {...props} edit={props.editCharacter}/>}/>
+    <Route path="interface/dm-area/receipts" element={<ManageReceipts {...props}/>}/>
     <Route path="interface/dm-area/status" element={<SystemStatus {...props}/>}/>
     <Route path="interface/dm-area/library" element={<Library {...props}/>}/>
     <Route path="interface/dm-area/cards" element={<Library {...props} cardsOnly/>}/>

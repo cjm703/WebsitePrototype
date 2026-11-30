@@ -4,6 +4,7 @@ import { Coins, Minus, Plus, ShoppingCart, Store } from "lucide-react";
 import { balance, cartLineTotal, purchaseOrder, putRecord, shopTradingStatus, type CartLine, type Item, type Shop } from "./campaign-model";
 import { accountOptions, receiptPath, type CommerceProps } from "./economy-pages";
 import { id } from "./model";
+import { TREASURY } from "./navigation";
 import { Action, CharacterSelect, EditorDialog, EmptyState, ModalFrame, Notice, gold, type FormField } from "./ui";
 import { FilterInput, FilterSelect, matchesSearch, optionList } from "./workspace";
 
@@ -73,7 +74,6 @@ export function Market(props: CommerceProps) {
   };
   const accounts = accountOptions(props);
   const activeAccount = accounts.some(row => row.value === account) ? account : "";
-  const accountHref = activeAccount ? `${marketPath}/treasury?account=${encodeURIComponent(activeAccount)}` : `${marketPath}/treasury`;
   return <>
     <div className="wp-commerce-bar">
       <div>
@@ -81,7 +81,7 @@ export function Market(props: CommerceProps) {
         <h2>{shop ? shop.name : "Shop Directory"}</h2>
       </div>
       <div className="wp-compact-actions">
-        <Link className="wp-button secondary" to={accountHref}><Coins size={15}/> {gold(balance(campaign, activeAccount))}</Link>
+        <Link className="wp-button secondary" to={TREASURY} aria-label="Open treasury"><Coins size={15}/> {gold(balance(campaign, isDM ? "" : profileId))}</Link>
         <Action secondary onClick={() => setCartOpen(true)}><ShoppingCart size={16}/> Cart <span className="wp-cart-count">{itemCount}</span></Action>
         {isDM && !shop && <Action onClick={() => setEditing("new")}>New shop</Action>}
       </div>
@@ -135,7 +135,7 @@ export function Market(props: CommerceProps) {
         setCart([]);
         setCartOpen(false);
         setMessage(`Purchase complete. Paid ${gold(total)}.`);
-        setReceiptHref(receiptPath(receiptId, activeAccount));
+        setReceiptHref(receiptPath(receiptId, Boolean(isDM && activeAccount)));
       }}/>}
   </>;
 }
@@ -254,7 +254,7 @@ function CartDrawer(props: CommerceProps & {
       <FilterSelect label="Pay from" value={account} onChange={setAccount} options={accountOptions(props)}/>
       {isDM && <CharacterSelect campaign={campaign} label="Recipient" value={characterId} onChange={setRecipient}/>}
       <dl className="wp-workspace-details"><dt>Available</dt><dd>{gold(available)}</dd><dt>Total</dt><dd><strong>{gold(total)}</strong></dd></dl>
-      {total > available && <p className="wp-help">You need {gold(total - available)} more. <Link to={`${marketPath}/loans`}>View loan offers</Link></p>}
+      {total > available && <p className="wp-help">You need {gold(total - available)} more.</p>}
       <Action disabled={!cart.length || unavailable || !characterId} onClick={() => {
         try { checkout(total); }
         catch (error) { setError((error as Error).message); }

@@ -32,7 +32,7 @@ Old WP4 URLs redirect to these locations. Campaign data is preserved. Calendar, 
 | Node trees | Node Trees | Expandable DM canvas, mobile node settings, saved positions, undo for moves and links, character assignments, prerequisites, training points, unlocks, and card rewards |
 | Combat | Players and Music | Player vitals, initiative, rounds, dice, table log, and a local playlist |
 | Commerce | Shops | Individual storefronts, default and per-character shop access, and a cart drawer with multi-shop checkout |
-| Credits and loans | Treasury and Loans | Party and character accounts, transaction history, searchable receipts, return and refund stamps, loan offers, and repayments |
+| Credits and loans | Treasury | One account per profile, searchable transaction history with purchase receipts, and return and refund stamps |
 | News | News | DM notices shown on Interface and the Wiki news page |
 | Calendar/weather | Calendar | Campaign date, weather, monthly calendar, and events linked to session notes |
 | Session log | Sessions | Dated session write-ups with links from Interface, Calendar, and search |
@@ -57,8 +57,9 @@ Campaign dates use a `wp4:` prefix internally, so they can be distinguished from
 - Earlier WP4 version 1 backups receive empty new sections. Original-site exports and malformed records are rejected.
 - Plain-text wiki articles still render and can be edited as blocks. Drafts stay in this browser. Backups retain up to 12 earlier published versions per article. Old map sheets stay in backups. The Map page uses the primary campaign map.
 - Shop access follows the default status unless a character has an override. Checkout saves stock, gold, inventory, and one receipt together. A stale checkout leaves the cart available after reload.
-- The DM can return an item, refund an item, or do both from its receipt. Returns move eligible inventory back to the original stock listing. Refunds credit the original payer. Each adjustment is recorded on the receipt.
-- Party and character balances cannot become negative. Loan payments update the loan and ledger together. Archived players retain their records for restoration.
+- Treasury shows the signed-in player's balance, transactions, and receipts paid from that account. The DM profile uses the party treasury. Existing loan records are preserved in campaign backups.
+- The DM can return an item, refund an item, or do both from a receipt in **DM Area → Setup → Manage receipts**. Returns move eligible inventory back to the original stock listing. Refunds credit the original payer. Each adjustment is recorded on the receipt.
+- The DM can record gold for a character in **DM Area → Players**. Party and character balances cannot become negative. Archived players retain their records for restoration.
 - The DM can create, copy, assign, and arrange trees. New trees start unassigned. Earlier nodes use automatic layout until moved. Talent unlocks check prerequisites and points, then apply costs and grant up to three cards. Dashed visual links show paths on the diagram.
 - The node editor remembers the last tree and zoom level for each tree in this browser. Undo is available for recent moves and visual link changes while editing a tree.
 - Corrupt saved campaigns are preserved. Changes from another tab pause saving to prevent silent overwrites.
@@ -66,7 +67,7 @@ Campaign dates use a `wp4:` prefix internally, so they can be distinguished from
 
 ## Local workspace limits
 
-WP4 is a functional local campaign workspace. Content persists on this browser and can be moved with a WP4 JSON backup. The login is local profile selection with a tab session. It has no password protection or server authentication. Choosing DM enables management views; it is not a security boundary. WP4 does not provide shared multiplayer synchronization, private DM permissions, or online messaging. Those require a separate backend or campaign-scoped server tables and authorization. The login page states its local scope.
+WP4 is a local campaign workspace. Content persists in the browser and can be moved with a WP4 JSON backup. The login selects a local profile for the tab session. Choosing DM enables management views in that browser. Shared multiplayer, server authentication, and online messaging would require a campaign backend.
 
 General pages correspond to the main site. Individual sci-fi subsystems, firearm assemblies, original arcade games, and advanced graphical editors are replaced by simpler fantasy tools. Their original data is not used.
 

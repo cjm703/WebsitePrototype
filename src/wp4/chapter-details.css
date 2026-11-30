@@ -95,7 +95,7 @@
 .wp-receipt-stamp[data-ink="return"] { color: var(--wp-user-text); border-style: dotted; }
 
 @media (max-width: 760px) {
-  .wp-dm-foldout { margin-bottom: 1.1rem; }
+  .wp-dm-foldout { margin-bottom: .75rem; }
   .wp-dm-foldout-toggle {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

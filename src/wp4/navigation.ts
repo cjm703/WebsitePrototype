@@ -9,13 +9,13 @@ export const wikiArticlePath = (id: string) => `/interface/inet-page/${encodeURI
 export const wikiEditPath = (id = "new") => `/interface/wiki-editor/${encodeURIComponent(id)}`;
 export const sessionLogPath = (id: string) => `${SESSION_LOG}?session=${encodeURIComponent(id)}`;
 export const mainSections = [
-  { id: "interface", to: HOME, label: "Interface", icon: Home, description: "News, session notes, and the calendar." },
-  { id: "personal", to: "/interface/personal-files", label: "Personal Files", icon: FileText, description: "Character sheets, inventory, abilities, and progression." },
-  { id: "wiki", to: "/interface/inet-search", label: "Wiki", icon: BookOpen, description: "Search campaign articles, people, places, and rules." },
-  { id: "combat", to: "/interface/combat", label: "Combat", icon: Swords, description: "Track initiative, turns, and hit points." },
-  { id: "commerce", to: "/interface/commerce", label: "Commerce", icon: Store, description: "Shops, purchases, party gold, and loans." },
-  { id: "maps", to: "/interface/intelli-maps", label: "Map", icon: Map, description: "Campaign map, locations, and notes." },
-  { id: "dm", to: "/interface/dm-area", label: "DM Area", icon: Shield, description: "Manage players, campaign content, and investigations.", dmOnly: true },
+  { id: "interface", to: HOME, label: "Interface", icon: Home },
+  { id: "personal", to: "/interface/personal-files", label: "Personal Files", icon: FileText },
+  { id: "wiki", to: "/interface/inet-search", label: "Wiki", icon: BookOpen },
+  { id: "combat", to: "/interface/combat", label: "Combat", icon: Swords },
+  { id: "commerce", to: "/interface/commerce", label: "Commerce", icon: Store },
+  { id: "maps", to: "/interface/intelli-maps", label: "Map", icon: Map },
+  { id: "dm", to: "/interface/dm-area", label: "DM Area", icon: Shield, dmOnly: true },
 ];
 export const sidebarLinks = [
   { to: "/interface/calendar", label: "Calendar & Weather", icon: CalendarDays },
@@ -28,6 +28,8 @@ const personal = "/interface/personal-files";
 const combat = "/interface/combat";
 const commerce = "/interface/commerce";
 const dm = "/interface/dm-area";
+export const TREASURY = `${commerce}/treasury`;
+export const MANAGE_RECEIPTS = `${dm}/receipts`;
 
 export const sectionTabs = {
   personal: [
@@ -36,7 +38,7 @@ export const sectionTabs = {
     {to:`${personal}/information`,label:"Information"},
   ],
   combat: [{to:combat,label:"Players"},{to:`${combat}/music`,label:"Music"}],
-  commerce: [{to:commerce,label:"Shops"},{to:`${commerce}/treasury`,label:"Treasury"},{to:`${commerce}/loans`,label:"Loans"}],
+  commerce: [{to:commerce,label:"Shops"},{to:TREASURY,label:"Treasury"}],
   dm: [
     {to:dm,label:"Setup"}, {to:`${dm}/players`,label:"Players"}, {to:`${dm}/status`,label:"System Status"},
     {to:`${dm}/library`,label:"Manage Items"},
@@ -54,7 +56,7 @@ const legacyRoutes = [
   ["/codex","/interface/inet-search"], ["/atlas","/interface/intelli-maps"],
   ["/chronicle","/interface/session-log"], ["/encounter","/interface/combat"],
   ["/library","/interface/dm-area/library"], ["/talents","/interface/personal-files/progression"],
-  ["/market","/interface/commerce"], ["/treasury","/interface/commerce/treasury"],
+  ["/market",commerce], ["/treasury",TREASURY],
   ["/calendar","/interface/calendar"],
   ["/timeline","/interface/campaign-timeline"], ["/investigations","/interface/cases"],
   ["/games","/interface/game"], ["/dm-area","/interface/dm-area"], ["/customization","/interface/customization"],
@@ -66,7 +68,7 @@ export function canonicalPath(pathname: string): string {
     "/quests", "/workshop", `${personal}/quests`, `${personal}/workshop`, `${dm}/quests`, `${dm}/workshop`];
   if(retired.some(removed=>path===removed||path.startsWith(`${removed}/`)))return HOME;
   if(path.startsWith("/codex/"))return `/interface/inet-page/${path.slice(7)}`;
-  if(path==="/interface/loan")return `${commerce}/loans`;
+  if(path==="/interface/loan"||path===`${commerce}/loans`)return TREASURY;
   if(path==="/interface/wiki-studio")return `${dm}/wiki`;
   if(path==="/interface/evidence-board")return "/interface/cases";
   for(const[oldPath,newPath]of legacyRoutes)if(path===oldPath||path.startsWith(`${oldPath}/`))return newPath+path.slice(oldPath.length);

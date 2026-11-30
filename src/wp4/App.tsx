@@ -11,7 +11,7 @@ import { LoginPage } from "./login-page";
 import { HOME, SESSION_LOG, canonicalPath, isDMPath, sectionForPath, sectionTabs, sessionLogPath, sidebarLinks } from "./navigation";
 import { readSession, startSession, endSession, sessionIsValid } from "./session";
 import { putRecord } from "./campaign-model";
-import { ArtworkCredits, FoldoutIndex, FoldoutMargin, FoldoutVine, bookPageTitle, bookPageDescription } from "./book-design";
+import { ArtworkCredits, FoldoutIndex, FoldoutMargin, FoldoutVine, bookPageTitle } from "./book-design";
 import { SectionNavigation } from "./section-navigation";
 
 type Kind = "character" | "session" | "combatant";
@@ -243,7 +243,7 @@ export function WonderlandApp() {
       {appearanceError&&<div className="wp-alert" role="alert">{appearanceError}</div>}
       {(readError||saveError)&&<div className="wp-alert" role="alert"><p>{readError||saveError}</p>{readError&&<button onClick={()=>{try{download(window.localStorage.getItem(STORAGE_KEY)||"null","wp4-recovery.json");}catch{setSaveError("Browser storage is unavailable.");}}}>Download saved data</button>}<button onClick={()=>setDialog("settings")}>Open backups</button></div>}
       {externalChange&&<div className="wp-alert" role="alert"><p>WP4 changed in another tab. Saving is paused.</p><button onClick={()=>setDialog("settings")}>Export this version</button><button onClick={()=>window.location.reload()}>Reload latest</button></div>}
-      <div className="wp-book-folio"><span>{isHome?"Interface":section?.label||"Campaign tools"}</span><span>{isHome?"I":"WP4"}</span></div><FoldoutVine/><div className="wp-page-heading"><div><h1>{isHome?<>Wonderland<span className="wp-foldout-project">Project 4</span></>:title}</h1>{!isHome&&<p>{bookPageDescription(path,section?.description||"")}</p>}</div>{action&&!(action.kind==="character"&&!isDM)?<Button onClick={()=>edit(action.kind)}><Plus size={17}/>{action.label}</Button>:isDM&&!isHome?<button className="wp-campaign-select" onClick={()=>setDialog("settings")}><span>Campaign settings</span><Settings size={15}/></button>:null}</div>
+      <FoldoutVine/><div className="wp-page-heading"><div><h1>{isHome?<>Wonderland<span className="wp-foldout-project">Project 4</span></>:title}</h1></div>{action&&!(action.kind==="character"&&!isDM)?<Button onClick={()=>edit(action.kind)}><Plus size={17}/>{action.label}</Button>:isDM&&!isHome?<button className="wp-campaign-select" onClick={()=>setDialog("settings")}><span>Campaign settings</span><Settings size={15}/></button>:null}</div>
       {!denied&&tabs&&section&&<SectionNavigation key={path} section={section.label} path={path} title={title} tabs={tabs}
         search={personalSearch} foldout={section.id==="dm"}/>}
       {denied?<section className="wp-panel wp-feature-panel"><h2>DM profile required</h2><p>Use the DM profile to manage this section.</p><Button secondary onClick={logout}>Switch profile</Button></section>:<Routes>

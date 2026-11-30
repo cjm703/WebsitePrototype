@@ -53,7 +53,6 @@
 .wp-login-profile strong{font-size:16px;color:var(--wp-user-text);font-weight:500;overflow-wrap:anywhere}
 .wp-login-profile span{font-size:11px;line-height:1.7}
 .wp-login-submit{width:100%;margin-top:23px;min-height:44px;font-size:13px}
-.wp-login-note{color:var(--wp-muted-text);font-size:11px;line-height:1.9;margin-top:17px}
 .wp-login-local{border-top:1px solid var(--wp-outline);padding-top:20px;margin-top:26px;text-align:center;font-size:10px}
 .wp-login-mode{display:flex;align-items:center;gap:9px;position:absolute;top:23px;right:27px;background:#17362bbf;border:1px solid #c9d4ac55;color:#e7e9d7;padding:10px 13px;border-radius:3px;font-size:11px}
 .wp-login-footer{color:#d3d8b8;font-size:8px;letter-spacing:2px;text-align:center;margin-top:28px}

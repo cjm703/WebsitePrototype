@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { mainSections, sectionTabs } from "./navigation";
+import { MANAGE_RECEIPTS, mainSections, sectionTabs } from "./navigation";
 
 const roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 export function BookIndex({isDM,activeId,mobile=false}:{isDM:boolean;activeId?:string;mobile?:boolean}) {
@@ -8,19 +8,17 @@ export function BookIndex({isDM,activeId,mobile=false}:{isDM:boolean;activeId?:s
 
 export function FoldoutIndex({isDM=false,activeId,isLogin=false}:{isDM?:boolean;activeId?:string;isLogin?:boolean}) {
   return <aside className={`wp-foldout-index ${isLogin?"wp-foldout-login-index":""}`} aria-label="Campaign book">
-    {isLogin?<div className="wp-foldout-intro"><span className="wp-book-imprint">The campaign book</span><p className="wp-foldout-intro-title">Wonderland<span>Project 4</span></p><p>Campaign records,<br/>notes, and plans.</p></div>:<><div className="wp-foldout-desktop-contents"><h2>Contents</h2><BookIndex isDM={isDM} activeId={activeId}/></div><details className="wp-foldout-mobile-contents"><summary>Contents</summary><BookIndex isDM={isDM} activeId={activeId} mobile/></details></>}
+    {isLogin?<p className="wp-foldout-intro-title">Wonderland<span>Project 4</span></p>:<><div className="wp-foldout-desktop-contents"><h2>Contents</h2><BookIndex isDM={isDM} activeId={activeId}/></div><details className="wp-foldout-mobile-contents"><summary>Contents</summary><BookIndex isDM={isDM} activeId={activeId} mobile/></details></>}
     <div className="wp-foldout-index-ornament" aria-hidden="true" data-book-decoration=""/>
-    <span className="wp-foldout-index-fleuron" aria-hidden="true" data-book-decoration="">❧</span>
   </aside>;
 }
 
 export function FoldoutVine() { return <div className="wp-foldout-vine" aria-hidden="true" data-book-decoration=""/>; }
 
 export function FoldoutMargin({isLogin=false}:{isLogin?:boolean}) {
-  return <aside className="wp-foldout-flap" aria-label="Foldout notes">
+  return <aside className="wp-foldout-flap" aria-label={isLogin?undefined:"Foldout notes"} aria-hidden={isLogin||undefined}>
     <div className="wp-foldout-ribbon" aria-hidden="true" data-book-decoration=""/>
-    <h2>Field notes</h2>
-    <div className="wp-foldout-flap-copy">{isLogin?<p>Wonderland<br/>Project 4</p>:<Link to="/interface/session-log">Open session log</Link>}</div>
+    {!isLogin&&<><h2>Field notes</h2><div className="wp-foldout-flap-copy"><Link to="/interface/session-log">Open session log</Link></div></>}
     <div className="wp-foldout-ornament" aria-hidden="true" data-book-decoration=""/>
   </aside>;
 }
@@ -42,24 +40,8 @@ export function bookPageTitle(path:string,fallback:string) {
   if (path === "/interface/search-results") return "Search";
   if (path === "/interface/inet-news") return "News";
   if (path.startsWith("/interface/wiki-editor/")) return "Wiki Editor";
+  if (path === MANAGE_RECEIPTS) return "Manage receipts";
   if (mainSections.some(section => section.to === path)) return fallback;
   return Object.values(sectionTabs).flat().find(tab => tab.to === path)?.label ||
     (path.startsWith("/interface/cases/") ? "Investigation" : path.startsWith("/interface/inet-page/") ? "Codex Article" : fallback);
-}
-
-export function bookPageDescription(path:string,fallback:string) {
-  if (path.startsWith("/interface/wiki-editor/")) return "Build and preview an article.";
-  const descriptions:Record<string,string>={
-    "/interface/inet-search":"People, places, campaign history, and rules.",
-    "/interface/search-results":"Find articles, sessions, locations, and shop items.",
-    "/interface/dm-area/wiki":"Manage campaign articles and rules.",
-    "/interface/commerce/treasury":"Party funds, character accounts, and transactions.",
-    "/interface/commerce/loans":"Loan offers, balances, and repayments.",
-    "/interface/combat/music":"Tracks and playback for the table.",
-    "/interface/personal-files/inventory":"Equipment, money, and possessions.",
-    "/interface/personal-files/cards":"Assigned cards and node trees.",
-    "/interface/personal-files/information":"Character files and shared reference material.",
-    "/interface/cases":"Cases, clues, and related notes.",
-  };
-  return descriptions[path]||fallback;
 }

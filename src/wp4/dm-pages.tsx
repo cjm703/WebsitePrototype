@@ -4,7 +4,9 @@ import { ArrowDown, ArrowRight, ArrowUp, BookOpen, Boxes, CalendarDays, Cog, Fol
 import { loadAppearance, saveAppearance } from "./appearance";
 import { AppearanceSettings } from "./appearance-page";
 import { armorClass, imageSource, putRecord, type CampaignImage, type CampaignTag, type GameScore, type Notice as CampaignNotice } from "./campaign-model";
+import { RecordGoldDialog } from "./economy-pages";
 import { id, type Character } from "./model";
+import { MANAGE_RECEIPTS, TREASURY } from "./navigation";
 import { InformationFiles } from "./personal-files";
 import { Action, EditorDialog, EmptyState, EntityManager, Metric, Notice, PageActions, Panel, SetupLink, dateLabel, localDate, type PageProps } from "./ui";
 import { FilterInput, FilterSelect, IndexButton, PERSONAL_PATH, SubTabs, Workspace, choicesFrom, matchesSearch, optionList } from "./workspace";
@@ -17,7 +19,7 @@ const departments = [
   { title: "Players", icon: Users, tools: [["Players", "players"], ["Information", "information"], ["Customization", "customization"]] },
   { title: "Campaign content", icon: BookOpen, tools: [["Wiki Studio", "wiki"], ["News", "news"], ["Tags", "tags"], ["Investigations", "/interface/cases"]] },
   { title: "Library", icon: Folder, tools: [["Manage items", "library"], ["Manage cards", "cards"], ["Node trees", "nodes"], ["Image storage", "images"]] },
-  { title: "Commerce", icon: Boxes, tools: [["Shops & stock", "/interface/commerce"], ["Treasury", "/interface/commerce/treasury"], ["Loan offers", "/interface/commerce/loans"]] },
+  { title: "Commerce", icon: Boxes, tools: [["Shops & stock", "/interface/commerce"], ["Treasury", TREASURY], ["Manage receipts", MANAGE_RECEIPTS]] },
   { title: "Campaign tools", icon: CalendarDays, tools: [["Calendar & Weather", "calendar"], ["Map", "/interface/intelli-maps"], ["Combat", "/interface/combat"]] },
   { title: "Administration", icon: Cog, tools: [["System status", "status"], ["Arcade manager", "arcade"]] },
 ];
@@ -48,6 +50,7 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
   const [selected, setSelected] = useState("");
   const [query, setQuery] = useState("");
   const [archive, setArchive] = useState(false);
+  const [goldAccount, setGoldAccount] = useState("");
   const active = tab === "Active profiles";
   const records = (active ? campaign.characters : campaign.archivedCharacters)
     .filter(row => matchesSearch(query, row.name, row.ancestry, row.calling));
@@ -69,7 +72,10 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
         <IndexButton key={row.id} selected={character?.id === row.id} onClick={() => setSelected(row.id)} note={row.calling || `Level ${row.level}`}>{row.name}</IndexButton>)}</div>
       {active && <Action onClick={() => edit()}>New player</Action>}
     </Panel>}>
-      {character ? <Panel title={character.name} actions={active && <Action secondary onClick={() => edit(character)}>Edit profile</Action>}>
+      {character ? <Panel title={character.name} actions={active && <div className="wp-compact-actions">
+        <Action secondary onClick={() => setGoldAccount(character.id)}>Record gold</Action>
+        <Action secondary onClick={() => edit(character)}>Edit profile</Action>
+      </div>}>
         <p className="wp-help">{[character.ancestry, character.calling, `Level ${character.level}`].filter(Boolean).join(" · ")}</p>
         <div className="wp-feature-metrics">
           <Metric label="Hit points" value={`${character.hp} / ${character.maxHp}`}/>
@@ -95,6 +101,7 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
         {query ? "Try a different search." : active ? "Create a local profile to add players to the campaign." : "Archived players will appear here."}
       </EmptyState>}
     </Workspace>
+    {goldAccount && <RecordGoldDialog accountId={goldAccount} update={update} close={() => setGoldAccount("")}/>}
     {archive && character && <EditorDialog title="Archive profile" fields={[]} submitLabel="Archive profile" close={() => setArchive(false)} save={() => {
       update(state => {
         const current = state.characters.find(row => row.id === character.id);

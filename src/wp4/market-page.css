@@ -92,6 +92,19 @@
 .wp-receipt-item-action .wp-button { padding: 6px 10px; }
 .wp-receipt-adjustment { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 8px 16px; }
 .wp-receipt-adjustment p { margin: 6px 0 0; }
+.wp-feature-panel-head:has(> .wp-treasury-account) { flex-wrap: wrap; }
+.wp-treasury-account { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.wp-treasury-account > span { color: var(--wp-muted-text); }
+.wp-transaction-history { gap: 0; }
+.wp-transaction-history > li { padding: 5px 0; }
+.wp-transaction-history .wp-receipt-result { padding-inline: 7px; }
+.wp-history-entry { display: flex; justify-content: space-between; align-items: start; gap: .45rem 1rem; flex-wrap: wrap; }
+.wp-history-entry > div { min-width: 0; }
+.wp-transaction-history > .wp-history-entry { padding: 9px 7px; }
+.wp-history-entry p { margin: 3px 0 0; }
+.wp-history-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wp-receipt-ledger { margin-top: 12px; }
+.wp-receipt-ledger summary { cursor: pointer; color: var(--wp-user-accent); padding-block: 6px; }
 
 @media (max-width: 760px) {
   .wp-storefront { grid-template-columns: minmax(0, 1fr); gap: 12px; }
