@@ -16,7 +16,7 @@ import { Atlas } from "./map-page";
 import { InvestigationBoard, Investigations } from "./investigations";
 import { EmptyState, SetupLink, type PageProps } from "./ui";
 import type { Role } from "./workspace";
-import { TREASURY } from "./navigation";
+import { TREASURY, WIKI_MAIN_PAGE_EDITOR } from "./navigation";
 
 type Props = PageProps & Role & {
   commitCommerce?: PageProps["update"];
@@ -60,6 +60,7 @@ export function CampaignPages(props: Props) {
     <Route path="interface/dm-area/customization" element={<ManageAppearance {...props}/>}/>
     <Route path="interface/dm-area/calendar" element={<Calendar {...props}/>}/>
     <Route path="interface/dm-area/arcade" element={<ArcadeManager {...props}/>}/>
+    <Route path={WIKI_MAIN_PAGE_EDITOR.slice(1)} element={<WikiEditor {...props} editMainPage/>}/>
     <Route path="interface/wiki-editor/:entryId" element={<WikiEditor {...props}/>}/>
     <Route path="interface/wiki-graph" element={<Navigate replace to="/interface/dm-area/wiki?tab=graph"/>}/>
     <Route path="interface/cases" element={<Investigations {...props}/>}/>

@@ -23,6 +23,7 @@ try {
   assert.equal(navigation.sectionForPath("/interface/inet-news").label,"Wiki");
   assert(navigation.isDMPath("/interface/cases/example"));
   assert(navigation.isDMPath("/interface/wiki-editor/new"));
+  assert(navigation.isDMPath(navigation.WIKI_MAIN_PAGE_EDITOR));
   assert(navigation.isDMPath("/interface/dm-area/receipts"));
   assert(!navigation.isDMPath("/interface/commerce/treasury"));
 
@@ -38,7 +39,11 @@ try {
   values.set(sessions.SESSION_KEY,"invalid");assert.equal(sessions.readSession(storage),null);
   assert(accessed.every(key=>key===sessions.SESSION_KEY));assert.equal(values.get("inet-session-token"),"original-session");
 
-  const campaign=model.newCampaign();const character={...model.newCharacter(),id:"player-a",name:"Test profile"};campaign.characters.push(character);
+  const campaign=model.newCampaign();const character={...model.newCharacter(),id:"player-a",name:"Test profile",profileSubtitle:"Travels the north road"};campaign.characters.push(character);
+  campaign.dmProfileSubtitle="Keeps the campaign log";
+  campaign.lore.push({id:"main-page",title:"Campaign welcome",category:"Lore",body:"Start with the field guide."},
+    {id:"guide",title:"Field guide",category:"People",body:"Existing article."});
+  campaign.wikiMainPageId="main-page";
   campaign.notices.push({id:"news-old",title:"Earlier notice",date:"2026-11-01",category:"News",body:"Earlier news text"},{id:"news-new",title:"Latest notice",date:"2026-11-28",category:"News",body:"Latest news text"});
   campaign.sessions.push({id:"session-old",title:"Earlier session",date:"2026-11-01",body:"Earlier session notes"},{id:"session-new",title:"Latest session",date:"2026-11-28",body:"Latest session notes"});
   campaign.calendar.date="2026-11-28";campaign.calendarEvents.push({id:"event-a",title:"Planned session",date:"2026-11-28",type:"Session",notes:"",sessionId:"session-new"});
@@ -58,6 +63,7 @@ try {
     assert(html.includes("wp-foldout-vine"));assert(html.includes("/wp4-assets/licenses/IM-Fell-English-OFL.txt"));
     sessions.startSession(window.sessionStorage,"dm");
     html=renderApplication("/");assert(html.includes("Enter the campaign"),"The starting URL must remain the login page even with an existing local session");
+    assert(html.includes("Keeps the campaign log"));
     html=renderApplication("/interface");
     assert(html.includes("wp-briar-layout"));assert(html.includes("wp-foldout-vine"));assert(html.includes("Blackthorn by John Henry Dearle, 1892"));
     let position=-1;for(const section of navigation.mainSections){const next=html.indexOf(`aria-label="Open ${section.label}"`);assert(next>position,`${section.label} must appear in the selected order`);position=next;}
@@ -75,6 +81,9 @@ try {
     html=renderApplication("/interface/inet-search");
     assert(!html.includes("wp-book-folio"));
     assert(!html.includes("People, places, campaign history, and rules."));
+    assert(html.includes("Start with the field guide."));assert(html.includes("Edit main page"));
+    html=renderApplication("/interface/inet-search?category=People");
+    assert(html.includes("Existing article."));assert(!html.includes("Start with the field guide."));
     for(const removed of ['aria-label="Open Community"','aria-label="Open Headquarters"','aria-label="Roll dice"',"Saved on this browser","Record each session.","Next event","Campaign news","New campaign"])assert(!html.includes(removed),`${removed} must not remain on Interface`);
     for (const path of ["/interface/personal-files","/interface/dm-area"]) {
       html=renderApplication(path);
@@ -82,6 +91,10 @@ try {
     }
     sessions.startSession(window.sessionStorage,"player-a");
     html=renderApplication("/interface");assert(!html.includes('aria-label="Open DM Area"'));assert(html.includes("Test profile"));
+    html=renderApplication("/");assert(html.includes("Travels the north road"));
+    html=renderApplication("/interface/customization");assert(html.includes("Edit login subtitle"));
+    html=renderApplication("/interface/inet-search");assert(html.includes("Start with the field guide."));assert(!html.includes("Edit main page"));
+    html=renderApplication(navigation.WIKI_MAIN_PAGE_EDITOR);assert(html.includes("DM profile required"));
     html=renderApplication("/interface/dm-area");assert(html.includes("DM profile required"));
     html=renderApplication("/interface/personal-files");assert(html.includes("Test profile"));assert(html.includes("Hit points"));
     sessions.endSession(window.sessionStorage);html=renderApplication("/interface/commerce");assert(!html.includes("Shop Directory"),"Deep links must not display campaign tools before profile login");

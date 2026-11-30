@@ -1,26 +1,27 @@
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { BookOpen } from "lucide-react";
-import { CODEX, WIKI_STUDIO, wikiArticlePath, wikiEditPath } from "./navigation";
+import { CODEX, WIKI_MAIN_PAGE_EDITOR, WIKI_STUDIO, wikiArticlePath, wikiEditPath } from "./navigation";
 import { LORE_CATEGORIES, type Lore } from "./model";
 import { EmptyState, PageActions, Panel, SetupLink, dateLabel, type PageProps } from "./ui";
+import { WikiArticleLayout } from "./wiki-article";
 import { wikiArticleLinks } from "./wiki-blocks";
 import { ConnectionGraph, FilterInput, FilterSelect, IndexButton, SubTabs, Workspace, choicesFrom, matchesSearch, type Role } from "./workspace";
 
 const newsPath = "/interface/inet-news";
-const shelves = ["Browse", "Recent", "World Info", "Features and Terms"];
+const shelves = ["Main Page", "Browse", "Recent", "World Info", "Features and Terms"];
 type WikiProps = PageProps & Role;
 const byLatest = (a: Lore, b: Lore) => (b.updated || "").localeCompare(a.updated || "");
 
 function WikiNav({ shelf = "", params = new URLSearchParams(), news = false }: { shelf?: string; params?: URLSearchParams; news?: boolean }) {
   return <nav className="wp-wiki-navigation" aria-label="Wiki sections">
     {shelves.map(value => {
+      const current = !news && value === shelf ? "page" : undefined;
+      if (value === "Main Page") return <Link key={value} aria-current={current} to={CODEX}>{value}</Link>;
       const next = new URLSearchParams(params);
       next.delete("category");
-      if (value === "Browse") next.delete("shelf");
-      else next.set("shelf", value);
-      const search = next.toString();
-      return <Link key={value} aria-current={!news && value === shelf ? "page" : undefined} to={search ? `${CODEX}?${search}` : CODEX}>{value}</Link>;
+      next.set("shelf", value);
+      return <Link key={value} aria-current={current} to={`${CODEX}?${next}`}>{value}</Link>;
     })}
     <Link to={newsPath} aria-current={news ? "page" : undefined}>News</Link>
   </nav>;
@@ -28,13 +29,19 @@ function WikiNav({ shelf = "", params = new URLSearchParams(), news = false }: {
 
 export function Codex({ campaign, isDM }: WikiProps) {
   const [params, setParams] = useSearchParams();
-  const shelf = shelves.find(value => value === params.get("shelf")) ?? shelves[0];
+  const hasFilters = ["category", "tag", "q"].some(key => params.has(key));
+  const shelf = shelves.find(value => value === params.get("shelf")) ?? (hasFilters ? "Browse" : "Main Page");
+  const isMainPage = shelf === "Main Page";
+  const mainPage = isMainPage ? campaign.lore.find(row => row.id === campaign.wikiMainPageId) : undefined;
   const category = params.get("category") === "All" ? "" : params.get("category") || "";
   const tag = params.get("tag") || "";
   const query = params.get("q") || "";
   const setFilter = (key: string, value: string) => setParams(current => {
     const next = new URLSearchParams(current);
-    if (value) next.set(key, value);
+    if (value) {
+      next.set(key, value);
+      if (isMainPage) next.set("shelf", "Browse");
+    }
     else next.delete(key);
     return next;
   }, { replace: true });
@@ -49,10 +56,13 @@ export function Codex({ campaign, isDM }: WikiProps) {
   return <>
     <div className="wp-wiki-search-bar">
       <FilterInput label="Search the Codex" value={query} onChange={value => setFilter("q", value)}/>
-      {isDM && <Link className="wp-button secondary" to={WIKI_STUDIO}>Wiki Studio</Link>}
+      {isDM && <div className="wp-compact-actions">
+        {isMainPage && <Link className="wp-button secondary" to={WIKI_MAIN_PAGE_EDITOR}>Edit main page</Link>}
+        <Link className="wp-button secondary" to={WIKI_STUDIO}>Wiki Studio</Link>
+      </div>}
     </div>
     <WikiNav shelf={shelf} params={params}/>
-    <div className="wp-wiki-catalog">
+    {mainPage ? <WikiArticleLayout entry={mainPage} campaign={campaign}/> : <div className="wp-wiki-catalog">
       <div>
         <Panel title="Categories">
           <div className="wp-wiki-category-list" role="group" aria-label="Article categories">
@@ -80,7 +90,7 @@ export function Codex({ campaign, isDM }: WikiProps) {
           </li>)}</ul> : <p className="wp-help">No recent articles.</p>}
         </Panel>
       </aside>
-    </div>
+    </div>}
   </>;
 }
 
@@ -117,7 +127,10 @@ export function WikiStudio({ campaign }: PageProps) {
         else next.delete("tab");
         return next;
       }, { replace: true })}/>
-      <Link className="wp-button" to={wikiEditPath()}>New article</Link>
+      <div className="wp-compact-actions">
+        <Link className="wp-button secondary" to={WIKI_MAIN_PAGE_EDITOR}>Edit main page</Link>
+        <Link className="wp-button" to={wikiEditPath()}>New article</Link>
+      </div>
     </div>
     <Workspace sidebar={<Panel title="Articles">
       <FilterInput label="Find an article" value={query} onChange={setQuery}/>

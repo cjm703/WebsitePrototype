@@ -199,6 +199,12 @@ try {
   const draft={...structuredArticle,title:"Draft changes"};
   revisions.saveWikiDraft(storage,draft);
   assert.deepEqual(revisions.loadWikiDraft(storage,draft.id,trained.lore),draft);
+  const newArticleDraft={...revisions.emptyArticle(),title:"Untitled lore"};
+  const mainPageDraft={...revisions.emptyArticle(),title:"Campaign welcome"};
+  revisions.saveWikiDraft(storage,newArticleDraft);
+  revisions.saveWikiDraft(storage,mainPageDraft,{mainPage:true});
+  assert.deepEqual(revisions.loadWikiDraft(storage,"",trained.lore),newArticleDraft);
+  assert.deepEqual(revisions.loadWikiDraft(storage,"",trained.lore,true),mainPageDraft);
   let published=revisions.publishWikiArticle(trained,draft);
   assert.equal(published.wikiVersions[0].article.title,"Test article");
   assert.equal(revisions.loadWikiDraft(storage,draft.id,published.lore),undefined);
@@ -206,6 +212,16 @@ try {
   assert.equal(published.lore[0].title,"Test article");
   assert.equal(published.wikiVersions[0].article.title,"Draft changes");
   assert.deepEqual(base.parseCampaign(JSON.parse(JSON.stringify(published))).wikiVersions,published.wikiVersions);
+  const mainPageBackup={...published,wikiMainPageId:structuredArticle.id,dmProfileSubtitle:"Campaign narrator",
+    characters:[{...character,profileSubtitle:"Traveling scholar"}]};
+  const restored=base.parseCampaign(JSON.parse(JSON.stringify(mainPageBackup)));
+  assert.equal(restored.wikiMainPageId,structuredArticle.id);
+  assert.equal(base.profileSubtitle(restored,"dm"),"Campaign narrator");
+  assert.equal(base.profileSubtitle(restored,character.id),"Traveling scholar");
+  assert.equal(base.profileSubtitle(trained,"dm"),"Campaign setup and player management");
+  assert.throws(()=>base.parseCampaign({...mainPageBackup,wikiMainPageId:"missing"}),/not a valid WP4/);
+  assert.throws(()=>base.parseCampaign({...mainPageBackup,dmProfileSubtitle:42}),/not a valid WP4/);
+  assert.throws(()=>base.parseCampaign({...mainPageBackup,characters:[{...character,profileSubtitle:"a".repeat(base.PROFILE_SUBTITLE_LIMIT+1)}]}),/not a valid WP4/);
   const armored=rules.grantItem(trained,character.id,"blade",1);
   armored.items=armored.items.map(item=>item.id==="blade"?{...item,armor:2}:item);
   armored.holdings=armored.holdings.map(h=>h.itemId==="blade"?{...h,equipped:true}:h);

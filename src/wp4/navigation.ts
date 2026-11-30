@@ -5,6 +5,7 @@ export const CODEX = "/interface/inet-search";
 export const SEARCH = "/interface/search-results";
 export const SESSION_LOG = "/interface/session-log";
 export const WIKI_STUDIO = "/interface/dm-area/wiki";
+export const WIKI_MAIN_PAGE_EDITOR = "/interface/wiki-editor/main-page/edit";
 export const wikiArticlePath = (id: string) => `/interface/inet-page/${encodeURIComponent(id)}`;
 export const wikiEditPath = (id = "new") => `/interface/wiki-editor/${encodeURIComponent(id)}`;
 export const sessionLogPath = (id: string) => `${SESSION_LOG}?session=${encodeURIComponent(id)}`;

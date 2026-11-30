@@ -3,8 +3,10 @@ import { validWikiBlocks, validWikiFacts, type WikiBlock, type WikiFact } from "
 
 export const STORAGE_KEY = "wonderland-project-4:campaign:v1";
 export const ATTRIBUTES = ["STR", "AGI", "CON", "KNOW", "WIS", "WILL"] as const;
+export const PROFILE_SUBTITLE_LIMIT = 160;
 export type Character = {
   id: string; name: string; ancestry: string; calling: string; level: number;
+  profileSubtitle?: string;
   hp: number; maxHp: number; armor: number; stats: Record<typeof ATTRIBUTES[number], number>;
   inventory: string; abilities: string; notes: string;
   wounds?: number; maxWounds?: number; tempHp?: number; reduction?: number;
@@ -24,6 +26,7 @@ export type Combatant = { id: string; name: string; initiative: number; hp: numb
 export type Campaign = CampaignExtras & {
   format: "wp4"; version: 1; name: string; characters: Character[]; archivedCharacters: Character[]; quests: Quest[];
   lore: Lore[]; wikiVersions: WikiVersion[]; places: Place[]; sessions: Session[];
+  dmProfileSubtitle?: string; wikiMainPageId?: string;
   encounter: { round: number; activeId: string | null; combatants: Combatant[] };
 };
 
@@ -41,6 +44,12 @@ export function newCharacter(): Character {
     stats: { STR: 10, AGI: 10, CON: 10, KNOW: 10, WIS: 10, WILL: 10 }, inventory: "", abilities: "", notes: "" };
 }
 
+export function profileSubtitle(campaign: Campaign, profileId: string) {
+  if (profileId === "dm") return campaign.dmProfileSubtitle?.trim() || "Campaign setup and player management";
+  const character = campaign.characters.find(row => row.id === profileId);
+  return character ? character.profileSubtitle?.trim() || [character.ancestry, character.calling, `Level ${character.level}`].filter(Boolean).join(" · ") : "";
+}
+
 export function initiativeOrder(combatants: Combatant[]) {
   return [...combatants].sort((a, b) => b.initiative - a.initiative || a.id.localeCompare(b.id));
 }
@@ -55,6 +64,7 @@ export function nextTurn(encounter: Campaign["encounter"]): Campaign["encounter"
 
 const object = (value: unknown): value is Record<string, any> => !!value && typeof value === "object" && !Array.isArray(value);
 const string = (value: unknown, max = 50000) => typeof value === "string" && value.length <= max;
+const validProfileSubtitle = (value: unknown) => value === undefined || string(value, PROFILE_SUBTITLE_LIMIT);
 const reference = (value: unknown) => value === undefined || string(value, 100);
 const references = (value: unknown) => value === undefined || Array.isArray(value) && value.length <= 2000 && value.every(entry => string(entry, 100));
 
@@ -83,8 +93,9 @@ export function parseCampaign(input: unknown): Campaign {
       ids.add(row.id); return true;
     });
   };
-  if (!object(input) || input.format !== "wp4" || input.version !== 1 || !string(input.name, 120) || !input.name.trim()) return fail();
+  if (!object(input) || input.format !== "wp4" || input.version !== 1 || !string(input.name, 120) || !input.name.trim() || !validProfileSubtitle(input.dmProfileSubtitle)) return fail();
   const character = (r: Record<string, any>) => string(r.name, 120) && !!r.name.trim() && string(r.ancestry, 120) && string(r.calling, 120) && integer(r.level, 1, 100) && integer(r.hp, 0, r.maxHp) && integer(r.maxHp, 1, 9999) && integer(r.armor, 0, 999) && object(r.stats) && ATTRIBUTES.every(key => integer(r.stats[key], 0, 99)) && string(r.inventory) && string(r.abilities) && string(r.notes) &&
+    validProfileSubtitle(r.profileSubtitle) &&
     (r.maxWounds === undefined || integer(r.maxWounds, 0, 9999)) && (r.wounds === undefined || integer(r.wounds, 0, r.maxWounds ?? 9999)) &&
     (r.tempHp === undefined || integer(r.tempHp, 0, 9999)) && (r.reduction === undefined || integer(r.reduction, 0, 999)) &&
     (r.movement === undefined || string(r.movement, 120)) && (r.maxFatigue === undefined || integer(r.maxFatigue, 0, 9999)) &&
@@ -94,6 +105,7 @@ export function parseCampaign(input: unknown): Campaign {
   if (input.archivedCharacters?.some((row: Character) => activeCharacterIds.has(row.id))) return fail();
   if (!rows(input.quests, r => string(r.title, 160) && !!r.title.trim() && string(r.body) && string(r.reward, 500) && ["Rumor", "Active", "Completed"].includes(r.status))) return fail();
   if (!rows(input.lore, r => validWikiArticle(r))) return fail();
+  if (input.wikiMainPageId !== undefined && !input.lore.some((row: Lore) => row.id === input.wikiMainPageId)) return fail();
   if (input.wikiVersions !== undefined && !rows(input.wikiVersions, row => string(row.archivedAt, 30) && /^\d{4}-\d{2}-\d{2}T/.test(row.archivedAt) &&
     Number.isFinite(Date.parse(row.archivedAt)) && validWikiArticle(row.article) && row.article.id === row.articleId)) return fail();
   if (!rows(input.places, r => string(r.name, 120) && !!r.name.trim() && string(r.kind, 120) && string(r.notes) &&

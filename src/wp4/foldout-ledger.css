@@ -1,14 +1,22 @@
 /* The decoration occupies its own rows and columns. Text never sits on an
    ornamental background, including when the leaves stack on small screens. */
+.wp-foldout-layout.wp-briar-layout,
+.wp-foldout-login.wp-briar-login {
+  --wp-book-max-width:1640px;
+  padding-inline:clamp(12px,1.2vw,24px);
+}
+.wp-foldout-layout.wp-briar-layout .wp-topbar,
+.wp-foldout-layout .wp-art-credits,
+.wp-foldout-login .wp-book-running,
+.wp-foldout-login>.wp-art-credits{max-width:var(--wp-book-max-width)}
 .wp-foldout-layout.wp-briar-layout .wp-book-spread,
 .wp-foldout-login.wp-briar-login .wp-book-spread {
-  --wp-blackthorn-inset:12px;
-  grid-template-columns:218px minmax(0,1fr) 136px;
+  --wp-blackthorn-inset:10px;
+  grid-template-columns:clamp(194px,18vw,218px) minmax(0,1fr) clamp(116px,calc(24px + 9vw),168px);
   grid-template-areas:"index page flap";
-  max-width:1460px;
+  max-width:var(--wp-book-max-width);
   min-height:0;
 }
-.wp-foldout-login .wp-book-running,.wp-foldout-login>.wp-art-credits{max-width:1460px}
 .wp-foldout-login .wp-book-spread{--wp-blackthorn-start:-1120}
 .wp-book-spread[data-wp4-section="wiki"]{--wp-blackthorn-start:-290}
 .wp-book-spread[data-wp4-section="personal"]{--wp-blackthorn-start:-655}
@@ -22,7 +30,7 @@
   min-width:0;
   width:100%;
   min-height:0;
-  padding:18px 34px 20px;
+  padding:16px clamp(20px,2vw,32px) 20px;
   overflow-wrap:anywhere;
   display:flex;
   flex-direction:column;
@@ -59,10 +67,10 @@
 .wp-foldout-intro-title{margin:8px 0 0;text-align:center;font:32px/1.12 var(--wp-book-title);color:var(--wp-user-text);overflow-wrap:anywhere}
 .wp-foldout-intro-title span{display:block;font:italic 24px/1.3 var(--wp-serif);color:var(--wp-user-accent);margin-top:10px}
 .wp-foldout-vine {
-  height:32px;
-  flex:0 0 32px;
+  height:clamp(44px,4vw,64px);
+  flex:none;
   margin:0 0 4px;
-  background:url("/wp4-assets/blackthorn-header.webp") center/cover no-repeat;
+  background:url("/wp4-assets/blackthorn-header.webp") center/auto 100% repeat-x;
   mask-image:linear-gradient(to right,transparent,#000 10px,#000 calc(100% - 10px),transparent);
   filter:drop-shadow(0 0 .6px color-mix(in srgb,var(--wp-user-panel) 35%,var(--wp-user-text)));
   opacity:.9;
@@ -102,15 +110,13 @@
   content:"";
   position:absolute;
   inset:0;
-  --wp-blackthorn-width:clamp(74cqw, 12cqh, 100cqw);
   background-image:var(--wp-blackthorn-image);
-  background-position:center calc(var(--wp-blackthorn-start, 0) * var(--wp-blackthorn-width) / var(--wp-blackthorn-reference-width));
+  background-position:center calc(var(--wp-blackthorn-start, 0) * 100cqw / var(--wp-blackthorn-reference-width));
   background-repeat:repeat-y;
-  background-size:var(--wp-blackthorn-width) auto;
+  background-size:100% auto;
   mask-image:linear-gradient(var(--wp-blackthorn-fade, to bottom),transparent,#000 10px,#000 calc(100% - 10px),transparent);
   filter:drop-shadow(0 0 .6px color-mix(in srgb,var(--wp-surface) 35%,var(--wp-user-text)));
 }
-.wp-foldout-index-ornament::before{--wp-blackthorn-width:100cqw}
 :root[data-wp4-mode="dark"] :is(.wp-foldout-index-ornament,.wp-foldout-ornament)::before,
 :root[data-wp4-mode="dark"] .wp-foldout-vine,
 :root[data-wp4-mode="dark"] .wp-moon-medallion::before{filter:brightness(1.22) saturate(.92)}
@@ -211,6 +217,12 @@
 .wp-foldout-layout .wp-inline-select select{min-width:0;max-width:100%}
 .wp-foldout-layout .wp-panel h2,.wp-foldout-layout .wp-panel h3,.wp-foldout-layout .wp-calendar-head h2{overflow-wrap:anywhere}
 .wp-foldout-layout .wp-session-name>strong{overflow-wrap:anywhere;white-space:normal}
+.wp-book-spread[data-wp4-section="personal"] .wp-feature-metric>strong {
+  font-family:system-ui,sans-serif;
+  font-size:clamp(1.35rem,5.2vw,2.125rem);
+  font-variant-numeric:lining-nums tabular-nums;
+  line-height:1.2;
+}
 .wp-foldout-layout .wp-map-frame,.wp-foldout-layout .wp-map{width:100%;min-width:0}
 .wp-foldout-layout .wp-map-label{right:84px;min-width:0}
 .wp-foldout-layout .wp-map-caption{right:16px;overflow-wrap:anywhere}
@@ -226,19 +238,17 @@
 .wp-dialog-head>div{min-width:0}
 .wp-dialog .wp-field input,.wp-dialog .wp-field select,.wp-dialog .wp-field textarea{min-width:0;max-width:100%}
 @media(max-width:1200px){
-  .wp-foldout-layout.wp-briar-layout .wp-book-spread,.wp-foldout-login.wp-briar-login .wp-book-spread{--wp-blackthorn-inset:10px;grid-template-columns:194px minmax(0,1fr) 104px}
   .wp-foldout-index{--wp-contents-inset:17px}
   .wp-foldout-index .wp-book-index>a{grid-template-columns:27px minmax(0,1fr);gap:5px}
   .wp-foldout-index .wp-book-index .wp-foldout-index-label{font-size:17px}
-  .wp-foldout-layout .wp-main.wp-book-leaf,.wp-foldout-login .wp-book-leaf{padding-left:27px;padding-right:27px}
   .wp-foldout-flap{gap:20px}
   .wp-foldout-flap>h2{font-size:21px}
   .wp-foldout-flap-copy{font-size:13px}
   .wp-foldout-ribbon{width:37px}
 }
 @media(max-width:1000px){
-  .wp-foldout-layout.wp-briar-layout .wp-book-spread{grid-template-columns:minmax(0,1fr) 100px;grid-template-areas:"index index" "page flap"}
-  .wp-foldout-login.wp-briar-login .wp-book-spread{grid-template-columns:minmax(0,1fr) 100px;grid-template-areas:"page flap"}
+  .wp-foldout-layout.wp-briar-layout .wp-book-spread{grid-template-columns:minmax(0,1fr) 116px;grid-template-areas:"index index" "page flap"}
+  .wp-foldout-login.wp-briar-login .wp-book-spread{grid-template-columns:minmax(0,1fr) 116px;grid-template-areas:"page flap"}
   .wp-foldout-index{padding:18px 27px;box-shadow:none;border-bottom:3px double var(--wp-outline);display:block}
   .wp-foldout-desktop-contents,.wp-foldout-login-index{display:none}
   .wp-foldout-mobile-contents{display:block}
@@ -276,15 +286,15 @@
   .wp-foldout-layout.wp-briar-home .wp-page-heading h1{font-size:43px}
   .wp-foldout-project{font-size:25px;margin-top:8px}
   .wp-foldout-layout.wp-briar-home .wp-page-heading{margin-top:12px}
-  .wp-foldout-vine{height:24px;flex-basis:24px}
-  .wp-foldout-flap{display:grid;grid-template-columns:minmax(0,1fr) clamp(52px,24%,84px);grid-template-rows:auto auto;align-items:start;gap:15px 24px;padding:24px 24px;box-shadow:none;border-top:3px double var(--wp-outline)}
+  .wp-foldout-vine{height:clamp(30px,9vw,42px)}
+  .wp-foldout-flap{display:grid;grid-template-columns:minmax(0,1fr) clamp(64px,33%,126px);grid-template-rows:auto auto;align-items:start;gap:15px 24px;padding:24px 20px;box-shadow:none;border-top:3px double var(--wp-outline)}
   .wp-foldout-ribbon{display:none}
   .wp-foldout-flap>h2{grid-column:1;grid-row:1;writing-mode:horizontal-tb;letter-spacing:0;font:italic 26px/1.25 var(--wp-serif);overflow-wrap:anywhere}
   .wp-foldout-ornament{grid-column:2;grid-row:1/3;min-height:clamp(112px,38vw,180px);align-self:stretch}
   .wp-foldout-flap-copy{grid-column:1;grid-row:2;text-align:left;margin:0;font-size:15px;line-height:1.55}
   .wp-foldout-flap-copy a{margin-top:13px}
   .wp-foldout-login .wp-foldout-flap{display:block;padding:8px 20px}
-  .wp-foldout-login .wp-foldout-ornament{--wp-blackthorn-image:url("/wp4-assets/blackthorn-band.webp");--wp-blackthorn-fade:to right;height:29px;min-height:0}
+  .wp-foldout-login .wp-foldout-ornament{--wp-blackthorn-image:url("/wp4-assets/blackthorn-band.webp");--wp-blackthorn-fade:to right;height:clamp(30px,8vw,40px);min-height:0}
   .wp-foldout-login .wp-foldout-ornament::before{background-position:center;background-repeat:repeat-x;background-size:auto 100%}
   .wp-foldout-home-record h2{font-size:27px}
   .wp-home-calendar-head{gap:4px}

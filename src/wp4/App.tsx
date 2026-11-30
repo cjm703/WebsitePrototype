@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Route, Routes, useLocation, useNavigate, useSearchParams, Navigate } from "react-router";
 import { ArrowDownToLine, ArrowLeft, ArrowRight, Check, Feather, LogOut, Moon, Plus, Settings, Sun, Trash2, Upload, Users, X } from "lucide-react";
-import { ATTRIBUTES, id, newCharacter, parseCampaign, STORAGE_KEY, type Campaign, type Character, type Combatant, type Session } from "./model";
+import { ATTRIBUTES, id, newCharacter, parseCampaign, PROFILE_SUBTITLE_LIMIT, STORAGE_KEY, type Campaign, type Character, type Combatant, type Session } from "./model";
 import { loadCampaign, saveCampaign } from "./storage";
 import { applyAppearance, loadAppearance, loadProfileId, saveAppearance, saveProfileId, type Appearance } from "./appearance";
-import { AppearanceSettings } from "./appearance-page";
+import { AppearanceSettings, ProfileSubtitleSettings } from "./appearance-page";
 import { CampaignPages } from "./campaign-pages";
 import { InterfaceHome } from "./interface-home";
 import { LoginPage } from "./login-page";
@@ -31,8 +31,8 @@ function Modal({ title, children, close }: { title: string; children: ReactNode;
   useEffect(() => { ref.current?.showModal(); }, []);
   return <dialog ref={ref} className="wp-dialog" aria-label={title} onCancel={close} onClick={e => { if (e.target === e.currentTarget) close(); }}><div className="wp-dialog-head"><div><span className="wp-eyebrow">WONDERLAND PROJECT 4</span><h2>{title}</h2></div><button className="wp-icon-button" onClick={close} aria-label="Close dialog"><X size={21}/></button></div>{children}</dialog>;
 }
-function Field({ label, name, value = "", type = "text", min, max, required = false, multiline = false }: { label: string; name: string; value?: string | number; type?: string; min?: number; max?: number; required?: boolean; multiline?: boolean }) {
-  return <label className={`wp-field ${multiline ? "wide" : ""}`}><span>{label}</span>{multiline ? <textarea name={name} defaultValue={value} maxLength={50000} rows={5}/> : <input name={name} type={type} defaultValue={value} required={required} min={min} max={max} maxLength={name === "title" ? 160 : name === "reward" ? 500 : 120} pattern={required && type === "text" ? ".*\\S.*" : undefined}/>}</label>;
+function Field({ label, name, value = "", type = "text", min, max, maxLength, required = false, multiline = false }: { label: string; name: string; value?: string | number; type?: string; min?: number; max?: number; maxLength?: number; required?: boolean; multiline?: boolean }) {
+  return <label className={`wp-field ${multiline ? "wide" : ""}`}><span>{label}</span>{multiline ? <textarea name={name} defaultValue={value} maxLength={50000} rows={5}/> : <input name={name} type={type} defaultValue={value} required={required} min={min} max={max} maxLength={maxLength ?? (name === "title" ? 160 : name === "reward" ? 500 : 120)} pattern={required && type === "text" ? ".*\\S.*" : undefined}/>}</label>;
 }
 function today() { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; }
 function displayDate(value: string) { return new Date(`${value}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); }
@@ -48,7 +48,7 @@ function RecordEditor({ editor, save, remove, close }: { editor: Editor; save: (
     const num = (key: string) => Number(data.get(key));
     const base = { id: record.id || id() };
     let next: Editable;
-    if (kind === "character") next = { ...record, ...base, name: text("name"), ancestry: text("ancestry"), calling: text("calling"), level: num("level"), hp: Math.min(num("hp"), num("maxHp")), maxHp: num("maxHp"), armor: num("armor"), movement: text("movement"), fatigue: Math.min(num("fatigue"), num("maxFatigue")), maxFatigue: num("maxFatigue"),
+    if (kind === "character") next = { ...record, ...base, name: text("name"), profileSubtitle: text("profileSubtitle") || undefined, ancestry: text("ancestry"), calling: text("calling"), level: num("level"), hp: Math.min(num("hp"), num("maxHp")), maxHp: num("maxHp"), armor: num("armor"), movement: text("movement"), fatigue: Math.min(num("fatigue"), num("maxFatigue")), maxFatigue: num("maxFatigue"),
       stats: Object.fromEntries(ATTRIBUTES.map(key => [key, num(key)])) as Character["stats"], inventory: text("inventory"), abilities: text("abilities"), notes: text("notes") };
     else if (kind === "session") next = { ...base, title: text("title"), body: text("body"), date: text("date") };
     else next = { ...record, ...base, name: text("name"), initiative: num("initiative"), hp: Math.min(num("hp"), num("maxHp")), maxHp: num("maxHp") };
@@ -57,6 +57,7 @@ function RecordEditor({ editor, save, remove, close }: { editor: Editor; save: (
   return <Modal title={`${editor.record ? "Edit" : "New"} ${names[kind]}`} close={close}><form onSubmit={submit}><div className="wp-form-grid">
     {["character", "combatant"].includes(kind) ? <Field label="Name" name="name" value={record.name} required/> : <Field label="Title" name="title" value={record.title} required/>}
     {kind === "character" && <>
+      <Field label="Login subtitle" name="profileSubtitle" value={record.profileSubtitle} maxLength={PROFILE_SUBTITLE_LIMIT}/>
       <Field label="Ancestry" name="ancestry" value={record.ancestry}/><Field label="Calling" name="calling" value={record.calling}/>
       <Field label="Level" name="level" type="number" min={1} max={100} value={record.level} required/>
       <Field label="Current HP" name="hp" type="number" min={0} max={9999} value={record.hp} required/>
@@ -248,7 +249,10 @@ export function WonderlandApp() {
         search={personalSearch} foldout={section.id==="dm"}/>}
       {denied?<section className="wp-panel wp-feature-panel"><h2>DM profile required</h2><p>Use the DM profile to manage this section.</p><Button secondary onClick={logout}>Switch profile</Button></section>:<Routes>
         <Route path="interface" element={<InterfaceHome campaign={campaign} profileName={profileName} isDM={isDM} onLogout={logout} onSettings={()=>setDialog("settings")}/>}/>
-        <Route path="interface/customization" element={<AppearanceSettings appearance={appearance} change={changeAppearance} profileName={profileName}/>}/>
+        <Route path="interface/customization" element={<>
+          <ProfileSubtitleSettings campaign={campaign} update={update} profileId={profileId}/>
+          <AppearanceSettings appearance={appearance} change={changeAppearance} profileName={profileName}/>
+        </>}/>
         <Route path="interface/session-log" element={<Sessions campaign={campaign} edit={edit}/>}/>
         <Route path="*" element={<CampaignPages campaign={campaign} update={update} commitCommerce={commitCommerce} editCharacter={character=>edit("character",character)}
           editCombatant={actor=>edit("combatant",actor)} openSettings={()=>setDialog("settings")} profileId={session?.profileId} isDM={isDM}
