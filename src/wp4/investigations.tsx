@@ -139,7 +139,7 @@ function CaseBoard({ campaign, update, record }: PageProps & { record: Investiga
       { key: "notes", label: "Notes", type: "textarea" },
       { key: "linkedId", label: "Campaign reference", type: "select", options: [
         { value: "", label: "No reference" },
-        ...campaign.lore.map(row => ({ value: row.id, label: `Codex · ${row.title}` })),
+        ...campaign.lore.map(row => ({ value: row.id, label: `Wiki · ${row.title}` })),
         ...(clueEditor !== "new" && clueEditor.linkedId && !campaign.lore.some(row => row.id === clueEditor.linkedId) ?
           [{ value: clueEditor.linkedId, label: "Previous reference" }] : []),
       ] },

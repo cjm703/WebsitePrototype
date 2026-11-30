@@ -219,7 +219,7 @@ function MapWorkspace({ campaign, update, isDM, locationId }: MapProps & { locat
     {placeDraft && <EditorDialog title={editedPlace ? "Edit location" : "Add a location"} record={editedPlace ?? placeDraft.point ?? {}} fields={[
       ...placeFields,
       { key: "layerId", label: "Layer", type: "select", options: [{ value: "", label: "Base layer" }, ...choicesFrom(layers.filter(row => row.visibility !== "Locked"))] },
-      { key: "loreId", label: "Codex entry", type: "select", options: [{ value: "", label: "No entry" }, ...campaign.lore.map(row => ({ value: row.id, label: row.title }))] },
+      { key: "loreId", label: "Wiki article", type: "select", options: [{ value: "", label: "No article" }, ...campaign.lore.map(row => ({ value: row.id, label: row.title }))] },
     ]} close={() => setPlaceDraft(null)} save={value => {
       const record = { ...value, id: editedPlace?.id ?? id(), mapId: "" } as Place;
       update(state => ({ ...state, places: putRecord(state.places, record) }));

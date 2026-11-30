@@ -21,6 +21,6 @@ export function LoginPage({campaign,appearance,lastProfileId,onLogin,onToggleMod
           <button type="submit" className="wp-button wp-login-submit" disabled={!selected}>Enter campaign<ArrowRight size={17}/></button>
         </form>
       </div>
-    </section><FoldoutMargin isLogin/></div><ArtworkCredits/>
+    </section><FoldoutMargin/></div><ArtworkCredits/>
   </main>;
 }

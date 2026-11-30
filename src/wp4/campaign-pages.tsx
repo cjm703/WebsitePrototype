@@ -7,8 +7,8 @@ import { Library } from "./management-pages";
 import { Talents } from "./node-trees";
 import { ArcadeManager, CampaignTools, ImageStorage, ManageAppearance, ManageInformation, ManageNews, ManageTags, PlayersAdmin, SystemStatus, type StorageStatus } from "./dm-pages";
 import { PersonalBookmark, PersonalFiles } from "./personal-files";
-import { Codex, WikiNews, WikiStudio } from "./wiki-pages";
-import { CodexArticle } from "./wiki-article";
+import { WikiHome, WikiNews, WikiStudio } from "./wiki-pages";
+import { WikiArticle } from "./wiki-article";
 import { CampaignSearch } from "./campaign-search";
 import { WikiEditor } from "./wiki-editor";
 import { CombatMusic, CombatTable } from "./combat-pages";
@@ -16,7 +16,7 @@ import { Atlas } from "./map-page";
 import { InvestigationBoard, Investigations } from "./investigations";
 import { EmptyState, SetupLink, type PageProps } from "./ui";
 import type { Role } from "./workspace";
-import { TREASURY, WIKI_MAIN_PAGE_EDITOR } from "./navigation";
+import { TREASURY, WIKI, WIKI_MAIN_PAGE_EDITOR } from "./navigation";
 
 type Props = PageProps & Role & {
   commitCommerce?: PageProps["update"];
@@ -34,9 +34,9 @@ export function CampaignPages(props: Props) {
     <Route path="interface/personal-files/cards" element={<PersonalFiles {...props} page="cards" edit={props.editCharacter}/>}/>
     <Route path="interface/personal-files/information" element={<PersonalFiles {...props} page="information" edit={props.editCharacter}/>}/>
     <Route path="interface/personal-files/:characterId" element={<PersonalBookmark {...props}/>}/>
-    <Route path="interface/inet-search" element={<Codex {...props}/>}/>
+    <Route path={WIKI.slice(1)} element={<WikiHome {...props}/>}/>
     <Route path="interface/search-results" element={<CampaignSearch {...props}/>}/>
-    <Route path="interface/inet-page/:entryId" element={<CodexArticle {...props}/>}/>
+    <Route path="interface/inet-page/:entryId" element={<WikiArticle {...props}/>}/>
     <Route path="interface/inet-news" element={<WikiNews {...props}/>}/>
     <Route path="interface/combat" element={<CombatTable {...props}/>}/>
     <Route path="interface/combat/music" element={<CombatMusic {...props}/>}/>

@@ -91,6 +91,25 @@
       "width": 448,
       "height": 448,
       "changes": "A circular crop from one continuous section of the print with feathered edges and a transparent center and backing."
+    },
+    {
+      "file": "blackthorn-favicon.png",
+      "title": "Blackthorn Wallpaper (browser tab icon)",
+      "artist": "John Henry Dearle",
+      "date": "1892 design, later Sanderson printing",
+      "institution": "Museum of New Zealand Te Papa Tongarewa",
+      "creditLine": "Walter C Cook Decorative Art Collection, Gift of Walter Cook, 1992",
+      "objectNumber": "GH004500",
+      "objectURL": "https://collections.tepapa.govt.nz/object/159001",
+      "sourceURL": "https://media.tepapa.govt.nz/collection/273544/full",
+      "sourceSha256": "ad6cf5a80173ea177c18054d7038b0c79d9ccb7ddaf8c766d42b6ed68521a53e",
+      "license": "No Known Copyright Restrictions",
+      "licenseURL": "https://www.tepapa.govt.nz/about-collections-online",
+      "sha256": "3f38e293d6aef4e13df422998c1fca3f20635927279e0cec8bf94e3b1762c5e8",
+      "width": 64,
+      "height": 64,
+      "derivedFrom": "blackthorn-left.webp",
+      "changes": "A square blossom crop from the contents strip, reduced to 64 pixels and placed over a parchment-colored background."
     }
   ]
 }

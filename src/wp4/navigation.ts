@@ -1,7 +1,7 @@
 import { BookOpen, CalendarDays, FileText, History, Home, Map, Palette, Shield, Store, Swords, Trophy } from "lucide-react";
 
 export const HOME = "/interface";
-export const CODEX = "/interface/inet-search";
+export const WIKI = "/interface/inet-search";
 export const SEARCH = "/interface/search-results";
 export const SESSION_LOG = "/interface/session-log";
 export const WIKI_STUDIO = "/interface/dm-area/wiki";
@@ -12,7 +12,7 @@ export const sessionLogPath = (id: string) => `${SESSION_LOG}?session=${encodeUR
 export const mainSections = [
   { id: "interface", to: HOME, label: "Interface", icon: Home },
   { id: "personal", to: "/interface/personal-files", label: "Personal Files", icon: FileText },
-  { id: "wiki", to: "/interface/inet-search", label: "Wiki", icon: BookOpen },
+  { id: "wiki", to: WIKI, label: "Wiki", icon: BookOpen },
   { id: "combat", to: "/interface/combat", label: "Combat", icon: Swords },
   { id: "commerce", to: "/interface/commerce", label: "Commerce", icon: Store },
   { id: "maps", to: "/interface/intelli-maps", label: "Map", icon: Map },
@@ -54,7 +54,7 @@ export const sectionTabs = {
 // Old WP4 bookmarks remain usable without keeping a second set of pages.
 const legacyRoutes = [
   ["/company",personal],
-  ["/codex","/interface/inet-search"], ["/atlas","/interface/intelli-maps"],
+  ["/codex",WIKI], ["/atlas","/interface/intelli-maps"],
   ["/chronicle","/interface/session-log"], ["/encounter","/interface/combat"],
   ["/library","/interface/dm-area/library"], ["/talents","/interface/personal-files/progression"],
   ["/market",commerce], ["/treasury",TREASURY],

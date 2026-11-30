@@ -32,7 +32,7 @@ export function CampaignTools(props: PageProps & { openSettings: () => void }) {
     <Panel title={campaign.name === "New campaign" ? "Campaign setup" : campaign.name} actions={<Action secondary onClick={openSettings}>Campaign name & backups</Action>}>
       <div className="wp-feature-metrics">
         <Metric label="Players" value={campaign.characters.length}/>
-        <Metric label="Codex articles" value={campaign.lore.length}/>
+        <Metric label="Wiki articles" value={campaign.lore.length}/>
         <Metric label="Locations" value={campaign.places.length}/>
         <Metric label="Open cases" value={campaign.investigations.filter(row => row.status === "Open").length}/>
       </div>

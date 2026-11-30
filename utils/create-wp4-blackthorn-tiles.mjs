@@ -138,3 +138,11 @@ await Promise.all([
   headerStrip.rotate(90).webp(webp).toFile(artworkPath("blackthorn-header.webp")),
   moonRing.webp(webp).toFile(artworkPath("blackthorn-moon.webp")),
 ]);
+
+// Use a whole bloom from the contents strip so it reads at browser tab size.
+await sharp(artworkPath("blackthorn-left.webp"))
+  .extract({ left: 60, top: 4920, width: 200, height: 200 })
+  .resize(64, 64)
+  .flatten({ background: "#e9dfc2" })
+  .png()
+  .toFile(artworkPath("blackthorn-favicon.png"));

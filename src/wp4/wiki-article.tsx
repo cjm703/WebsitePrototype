@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { Link, useParams } from "react-router";
 import { concealedOnMap } from "./campaign-model";
-import { CODEX, wikiArticlePath, wikiEditPath } from "./navigation";
+import { WIKI, wikiArticlePath, wikiEditPath } from "./navigation";
 import type { Campaign, Lore } from "./model";
 import { EmptyState, PageActions, Panel, SetupLink, dateLabel } from "./ui";
 import { articleBlocks, wikiArticleLinks, type WikiBlock, type WikiFact } from "./wiki-blocks";
@@ -107,11 +107,11 @@ export function WikiArticleLayout({ entry, campaign, preview = false }: { entry:
     <aside className="wp-wiki-reader-rail" aria-label="Article sidebar">
       <Panel title="Article info">
         <dl className="wp-wiki-meta">
-          <div><dt>Category</dt><dd>{preview ? entry.category : <Link to={`${CODEX}?category=${entry.category}`}>{entry.category}</Link>}</dd></div>
+          <div><dt>Category</dt><dd>{preview ? entry.category : <Link to={`${WIKI}?category=${entry.category}`}>{entry.category}</Link>}</dd></div>
           {entry.created && <div><dt>Created</dt><dd>{dateLabel(entry.created)}</dd></div>}
           {entry.updated && <div><dt>Updated</dt><dd>{dateLabel(entry.updated)}</dd></div>}
           {tags.length > 0 && <div><dt>Tags</dt><dd className="wp-wiki-tags">{tags.map(row => preview ? <span key={row.id}>{row.name}</span> :
-            <Link key={row.id} to={`${CODEX}?tag=${encodeURIComponent(row.id)}`}>{row.name}</Link>)}</dd></div>}
+            <Link key={row.id} to={`${WIKI}?tag=${encodeURIComponent(row.id)}`}>{row.name}</Link>)}</dd></div>}
         </dl>
       </Panel>
       {entry.infobox?.some(row => row.label.trim() || row.value.trim()) && <Panel title="Infobox"><WikiFacts rows={entry.infobox}/></Panel>}
@@ -128,14 +128,14 @@ export function WikiArticleLayout({ entry, campaign, preview = false }: { entry:
   </div>;
 }
 
-export function CodexArticle({ campaign, isDM }: { campaign: Campaign } & Role) {
+export function WikiArticle({ campaign, isDM }: { campaign: Campaign } & Role) {
   const { entryId } = useParams();
   const entry = campaign.lore.find(row => row.id === entryId);
-  if (!entry) return <EmptyState title="Entry not found"><SetupLink to={CODEX}>View the Codex</SetupLink></EmptyState>;
+  if (!entry) return <EmptyState title="Article not found"><SetupLink to={WIKI}>View the Wiki</SetupLink></EmptyState>;
   return <>
     <PageActions>
       <nav className="wp-workspace-crumbs" aria-label="Article breadcrumb">
-        <Link to={CODEX}>Codex</Link><span aria-hidden="true">/</span><Link to={`${CODEX}?category=${entry.category}`}>{entry.category}</Link><span aria-hidden="true">/</span><span>{entry.title}</span>
+        <Link to={WIKI}>Wiki</Link><span aria-hidden="true">/</span><Link to={`${WIKI}?category=${entry.category}`}>{entry.category}</Link><span aria-hidden="true">/</span><span>{entry.title}</span>
       </nav>
       {isDM && <Link className="wp-button secondary" to={wikiEditPath(entry.id)}>Edit article</Link>}
     </PageActions>

@@ -67,10 +67,12 @@ try {
     html=renderApplication("/interface");
     assert(html.includes("wp-briar-layout"));assert(html.includes("wp-foldout-vine"));assert(html.includes("Blackthorn by John Henry Dearle, 1892"));
     assert.doesNotMatch(html, /wp-footer|>Local campaign</, "Campaign pages must omit the shared footer");
+    assert.doesNotMatch(html, /Field notes|Foldout notes|wp-foldout-ribbon/, "The right margin must use the full space for artwork");
+    assert(html.includes('class="wp-foldout-flap" aria-hidden="true"'));
     let position=-1;for(const section of navigation.mainSections){const next=html.indexOf(`aria-label="Open ${section.label}"`);assert(next>position,`${section.label} must appear in the selected order`);position=next;}
     assert(!html.includes('class="wp-sidebar'));
     assert(!html.includes('aria-label="Open Quests"'));
-    assert(html.includes("Session Log"));assert(html.includes("Customization"));
+    assert(html.includes("Session Log"));assert(html.includes("Open session log"));assert(html.includes("Customization"));
     assert(html.indexOf('id="wp-home-news"')<html.indexOf('id="wp-home-sessions"'));
     assert(html.indexOf('id="wp-home-sessions"')<html.indexOf('id="wp-home-calendar"'));
     assert(html.indexOf("Latest notice")<html.indexOf("Earlier notice"));assert(html.includes("Latest news text"));
@@ -82,7 +84,10 @@ try {
     html=renderApplication("/interface/inet-search");
     assert(!html.includes("wp-book-folio"));
     assert(!html.includes("People, places, campaign history, and rules."));
+    assert(html.includes("<h1>Wiki</h1>"));assert(html.includes('aria-label="Search the Wiki"'));assert(!html.includes("Codex"));
     assert(html.includes("Start with the field guide."));assert(html.includes("Edit main page"));
+    html=renderApplication("/interface/inet-page/guide");
+    assert(html.includes("<h1>Wiki Article</h1>"));assert(!html.includes("Codex"));
     html=renderApplication("/interface/inet-search?category=People");
     assert(html.includes("Existing article."));assert(!html.includes("Start with the field guide."));
     for(const removed of ['aria-label="Open Community"','aria-label="Open Headquarters"','aria-label="Roll dice"',"Saved on this browser","Record each session.","Next event","Campaign news","New campaign"])assert(!html.includes(removed),`${removed} must not remain on Interface`);

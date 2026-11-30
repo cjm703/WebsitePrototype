@@ -14,7 +14,7 @@ The contents are ordered Interface, Personal Files, Wiki, Combat, Commerce, Map,
 
 The additional tools are kept inside their matching sections:
 
-- Codex is inside Wiki.
+- Wiki includes the main page and article index.
 - Personal Files has Character, Progression, Inventory, Cards, and Information tabs.
 - Commerce has Shops, Treasury, and Loans tabs.
 - Headquarters, Community, Quests, and Workshop links return to Interface. Existing strongholds, posts, quests, blueprints, and work orders stay in the campaign backup.
@@ -27,7 +27,7 @@ Old WP4 URLs redirect to these locations. Campaign data is preserved. Calendar, 
 | Login/profile selection | Login | Player/DM profile selection, a local session, logout, separate display settings |
 | Intelli Interface | Interface | News, recent Session Log entries, month calendar, and search across published wiki articles, sessions, visible map locations, and available shop catalogs |
 | Personal Files | Character, Progression, Inventory, Cards, Information | Character picker, sheet, timed effects, source trackers, experience, node progress, magic lists, equipment, money, inventory, cards, and folders |
-| I-Net wiki | Codex, Wiki Studio, and Wiki Editor | Searchable articles with illuminated initials, block editing, live preview, automatic drafts, version history, and link graph |
+| I-Net wiki | Wiki, Wiki Studio, and Wiki Editor | Searchable articles with illuminated initials, block editing, live preview, automatic drafts, version history, and link graph |
 | Item/card/status management | Manage Items and Manage Cards | Equipment, prices, stock, weight, defense, cards, effects, and reusable images |
 | Node trees | Node Trees | Expandable DM canvas, mobile node settings, saved positions, undo for moves and links, character assignments, prerequisites, training points, unlocks, and card rewards |
 | Combat | Players and Music | Player vitals, initiative, rounds, dice, table log, and a local playlist |
@@ -94,10 +94,10 @@ If a package manager is available, `pnpm dev` (or `npm run dev`) also starts the
 The dedicated address is [wp4.voltengraad.com](https://wp4.voltengraad.com/). Vercel sends its entry requests to WP4 on that hostname. The main site also serves WP4 at [voltengraad.com/wp4](https://voltengraad.com/wp4/). The production project deploys from the repository's `main` branch.
 ## Foldout Ledger design
 
-The design uses three book leaves with a chapter index, a wide reading page, and a narrow illustrated notes fold. The login page is the entry point. On smaller screens the index becomes a Contents disclosure. On phones the notes fold moves below the reading page. The right Blackthorn border grows with the page and repeats down to the lower paper edge. Its session link sits above the artwork. The heading vine, ribbon, illustration, and ruled areas occupy dedicated layout boxes outside text and control areas. Dialogs, editors, the nested tools, customization, and the remaining campaign pages share the paper and ink treatment.
+The design uses three book leaves with a chapter index, a wide reading page, and a narrow Blackthorn border. The login page is the entry point. On smaller screens the index becomes a Contents disclosure. The right border covers the full height of the book on desktop and becomes a horizontal band below the reading page on phones. The decorations occupy dedicated space clear of text and controls. Dialogs, editors, the nested tools, customization, and the remaining campaign pages share the paper and ink treatment.
 
-The page header, side borders, and moon frame use Blackthorn artwork from Te Papa, which marks the source image No Known Copyright Restrictions. The site serves its own copies of the artwork and unmodified SIL Open Font License fonts. Copyright notices, license texts, source URLs, checksums, and the original WP4 artwork’s CC0 dedication ship in `public/wp4-assets/`. See `ATTRIBUTIONS.md`. Artist credits and an Artwork & licenses disclosure appear on the login and campaign pages.
+The page header, side borders, moon frame, and browser tab icon use Blackthorn artwork from Te Papa, which marks the source image No Known Copyright Restrictions. The site serves its own copies of the artwork and unmodified SIL Open Font License fonts. Copyright notices, license texts, source URLs, checksums, and the original WP4 artwork’s CC0 dedication ship in `public/wp4-assets/`. See `ATTRIBUTIONS.md`. Artist credits and an Artwork & licenses disclosure appear on the login and campaign pages.
 
-The contents leaf has a broad flowering border beneath its navigation. Its artwork uses the same side padding as the notes fold on desktop. On smaller screens it becomes a horizontal band below Contents. Both borders scale with the space available in their own margins and preserve the proportions of the print. Each side blends several crops from John Henry Dearle’s 1892 *Blackthorn Wallpaper* into a long strip, with different starting points across the book. The moon phase is framed by a circular crop from the same print. To rebuild the artwork, run `node utils/create-wp4-blackthorn-tiles.mjs <path-to-source-image>` in a Node environment with Sharp available. The script accepts the Sharp module path as an optional second argument. The asset credits list the Te Papa source image.
+The contents leaf has a broad flowering border beneath its navigation. Its artwork uses the same side padding as the right border on desktop. On smaller screens it becomes a horizontal band below Contents. Both borders scale with the space available in their own margins and preserve the proportions of the print. Each side blends several crops from John Henry Dearle’s 1892 *Blackthorn Wallpaper* into a long strip, with different starting points across the book. The moon phase is framed by a circular crop from the same print. To rebuild the artwork, run `node utils/create-wp4-blackthorn-tiles.mjs <path-to-source-image>` in a Node environment with Sharp available. The script accepts the Sharp module path as an optional second argument. The asset credits list the Te Papa source image.
 
 New profiles start with the Foldout Ledger palettes. Returning profiles use their saved appearance settings.

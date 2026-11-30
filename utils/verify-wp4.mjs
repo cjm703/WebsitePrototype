@@ -89,6 +89,11 @@ try {
   visit(path.join(root, "src/wp4/main.tsx"));
   const html = fs.readFileSync("wp4/index.html", "utf8");
   assert.match(html, /\/src\/wp4\/main.tsx/); assert.doesNotMatch(html, /src\/main.tsx/);
+  const favicon = "/wp4-assets/blackthorn-favicon.png";
+  assert(html.includes(`rel="icon" href="${favicon}" type="image/png" sizes="64x64"`));
+  const icon = fs.readFileSync(path.join("public", favicon.slice(1)));
+  assert.equal(icon.toString("ascii", 1, 4), "PNG");
+  assert.deepEqual([icon.readUInt32BE(16), icon.readUInt32BE(20)], [64, 64]);
   const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
   const wp4Route = vercel.rewrites.findIndex(r => r.source === "/wp4/:path*");
   const fallback = vercel.rewrites.findIndex(r => r.source === "/(.*)" && !r.has && r.destination === "/index.html");
@@ -104,7 +109,7 @@ try {
   for (const route of ["/", "/index.html", "/interface/office", "/api/inet-server/health"]) {
     assert(matchesRedirect.test(route), `Expected a WP4 redirect for ${route}`);
   }
-  for (const route of ["/wp4", "/wp4/", "/wp4/interface", "/wp4-mark.svg", "/wp4-assets/blackthorn-header.webp", "/assets/wp4-build.js"]) {
+  for (const route of ["/wp4", "/wp4/", "/wp4/interface", "/wp4-mark.svg", "/wp4-assets/blackthorn-header.webp", favicon, "/assets/wp4-build.js"]) {
     assert(!matchesRedirect.test(route), `Expected WP4 to serve ${route}`);
   }
   console.log(`WP4 checks passed: empty defaults, independent storage, backups, failure recovery, initiative, subdomain routing, and ${visited.size} isolated source modules.`);

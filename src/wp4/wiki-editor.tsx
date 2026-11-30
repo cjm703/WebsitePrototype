@@ -2,7 +2,7 @@ import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ChevronDown, ChevronUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import { LORE_CATEGORIES, id, type Campaign, type Lore, type WikiVersion } from "./model";
-import { CODEX, WIKI_STUDIO, wikiArticlePath, wikiEditPath } from "./navigation";
+import { WIKI, WIKI_STUDIO, wikiArticlePath, wikiEditPath } from "./navigation";
 import { Action, EditorDialog, EmptyState, ModalFrame, Notice, localDate, type PageProps } from "./ui";
 import { ArticleHeading, WikiArticleLayout, WikiBlockContent } from "./wiki-article";
 import { WIKI_BLOCKS, articleBlocks, newWikiBlock, wikiBlockLimit, wikiBlockName, wikiPlainBody, type WikiBlock, type WikiBlockType, type WikiFact } from "./wiki-blocks";
@@ -128,7 +128,7 @@ function DraftEditor({ campaign, update, entry, createMainPage, justPublished }:
     <div className="wp-wiki-editor-toolbar">
       <div className="wp-compact-actions">
         <Link className="wp-inline-link" to={WIKI_STUDIO}>Wiki Studio</Link>
-        {isMainPage ? <Link className="wp-inline-link" to={CODEX}>View main page</Link> :
+        {isMainPage ? <Link className="wp-inline-link" to={WIKI}>View main page</Link> :
           entry && <Link className="wp-inline-link" to={wikiArticlePath(entry.id)}>Open article</Link>}
         {entry && <Action secondary onClick={() => setHistoryOpen(true)}>Version history</Action>}
       </div>
