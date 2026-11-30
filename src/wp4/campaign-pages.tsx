@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import type { Character, Combatant } from "./model";
 import { Calendar, Games, Timeline } from "./content-pages";
@@ -10,13 +11,14 @@ import { PersonalBookmark, PersonalFiles } from "./personal-files";
 import { WikiHome, WikiNews, WikiStudio } from "./wiki-pages";
 import { WikiArticle } from "./wiki-article";
 import { CampaignSearch } from "./campaign-search";
-import { WikiEditor } from "./wiki-editor";
 import { CombatMusic, CombatTable } from "./combat-pages";
 import { Atlas } from "./map-page";
 import { InvestigationBoard, Investigations } from "./investigations";
 import { EmptyState, SetupLink, type PageProps } from "./ui";
 import type { Role } from "./workspace";
 import { TREASURY, WIKI, WIKI_MAIN_PAGE_EDITOR } from "./navigation";
+
+const WikiEditorWorkspace = lazy(() => import("./wiki-editor-workspace").then(module => ({ default: module.WikiEditorWorkspace })));
 
 type Props = PageProps & Role & {
   editCharacter: (character?: Character) => void;
@@ -55,12 +57,12 @@ export function CampaignPages(props: Props) {
     <Route path="interface/dm-area/wiki" element={<WikiStudio {...props}/>}/>
     <Route path="interface/dm-area/information" element={<ManageInformation {...props}/>}/>
     <Route path="interface/dm-area/news" element={<ManageNews {...props}/>}/>
-    <Route path="interface/dm-area/tags" element={<ManageTags {...props}/>}/>
+    <Route path="interface/dm-area/tags" element={<ManageTags/>}/>
     <Route path="interface/dm-area/customization" element={<ManageAppearance {...props}/>}/>
     <Route path="interface/dm-area/calendar" element={<Calendar {...props}/>}/>
     <Route path="interface/dm-area/arcade" element={<ArcadeManager {...props}/>}/>
-    <Route path={WIKI_MAIN_PAGE_EDITOR.slice(1)} element={<WikiEditor {...props} editMainPage/>}/>
-    <Route path="interface/wiki-editor/:entryId" element={<WikiEditor {...props}/>}/>
+    <Route path={WIKI_MAIN_PAGE_EDITOR.slice(1)} element={<Suspense fallback={<p className="wp-help">Loading editor…</p>}><WikiEditorWorkspace campaign={props.campaign} editMainPage/></Suspense>}/>
+    <Route path="interface/wiki-editor/:entryId" element={<Suspense fallback={<p className="wp-help">Loading editor…</p>}><WikiEditorWorkspace campaign={props.campaign}/></Suspense>}/>
     <Route path="interface/wiki-graph" element={<Navigate replace to="/interface/dm-area/wiki?tab=graph"/>}/>
     <Route path="interface/cases" element={<Investigations {...props}/>}/>
     <Route path="interface/cases/:caseId" element={<InvestigationBoard {...props}/>}/>

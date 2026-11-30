@@ -69,6 +69,7 @@ export interface ManagedItem {
   description: string;
   assignedTo: string[];
   customFields: Record<string, string>;
+  campaignFields?: Record<string, string>;
   locked?: boolean;
   duplicatedFrom?: string;
 }
@@ -82,6 +83,7 @@ export interface ManagedCard {
   effect: string;
   assignedTo: string[];
   customFields: Record<string, string>;
+  campaignFields?: Record<string, string>;
   nodeTreeId?: string;
   nodeId?: string;
 }

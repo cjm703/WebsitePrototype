@@ -85,6 +85,8 @@ interface DMCardManagerSectionProps {
   onPersistCards: (next: ManagedCard[]) => Promise<void>;
   onPersistNodeTrees: (next: NodeTree[]) => Promise<void>;
   onPersistTags?: (next: TagDefinition[]) => Promise<void>;
+  persistNodePlacementWithCard?: boolean;
+  renderCampaignFields?: (card: ManagedCard, update: (key: string, value: string) => void) => React.ReactNode;
   setDmError: React.Dispatch<React.SetStateAction<string | null>>;
 }
 
@@ -2215,6 +2217,8 @@ export function DMCardManagerSection({
   onPersistCards,
   onPersistNodeTrees,
   onPersistTags,
+  persistNodePlacementWithCard = false,
+  renderCampaignFields,
   setDmError,
 }: DMCardManagerSectionProps) {
   const [dmCardsSubTab, setDmCardsSubTab] = useState<"cards" | "magic" | "levelabilities">("cards");
@@ -2618,7 +2622,7 @@ export function DMCardManagerSection({
 
       const { changed: treesChanged, nextTrees } = synchronizeCardNodeTrees(nodeTrees, cardToSave);
 
-      if (treesChanged) {
+      if (treesChanged && !persistNodePlacementWithCard) {
         await onPersistNodeTrees(nextTrees);
       }
 
@@ -2641,7 +2645,7 @@ export function DMCardManagerSection({
       const next = managedCards.filter((c) => c.id !== id);
       await onPersistCards(next);
       const cleanedNodeTrees = removeCardFromNodeTrees(nodeTrees, id);
-      if (nodeTrees.some((tree) => tree.nodes.some((node) => node.cardIds.includes(id)))) {
+      if (!persistNodePlacementWithCard && nodeTrees.some((tree) => tree.nodes.some((node) => node.cardIds.includes(id)))) {
         await onPersistNodeTrees(cleanedNodeTrees);
       }
       setMagicLists((current) => removeCardFromMagicLists(current, id));
@@ -4639,7 +4643,7 @@ export function DMCardManagerSection({
             <button type="button" onClick={handleAddCard} className={`${retro.button} px-4 py-2 text-[12px] flex items-center gap-2`} style={S_GREEN_BTN}>
               <Plus size={14} /> {showTemplatePicker ? "Hide Templates" : "New Card"}
             </button>
-            <button
+            {campaignAbilityPack.length > 0 && <button
               type="button"
               onClick={() => { void handleImportCampaignAbilityPack(); }}
               disabled={campaignImporting}
@@ -4648,7 +4652,7 @@ export function DMCardManagerSection({
               title="Import campaign cards, including the unassigned Stage of Pride SIN, without replacing existing cards"
             >
               <FileText size={14} /> {campaignImporting ? "Importing..." : "Import Ability Pack"}
-            </button>
+            </button>}
           </div>
         </div>}
 
@@ -4763,6 +4767,7 @@ export function DMCardManagerSection({
               <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] gap-5 items-start min-w-0">
                 <div className="space-y-4 order-2 xl:order-1 min-w-0">
                   {workspaceStage === "basics" && renderBasicsStage()}
+                  {workspaceStage === "basics" && renderCampaignFields?.(editingCard, (key, value) => setEditingCard({ ...editingCard, campaignFields: { ...editingCard.campaignFields, [key]: value } }))}
                   {workspaceStage === "rules" && renderUnifiedRulesStage()}
                   {workspaceStage === "access" && renderAccessStage()}
                 </div>

@@ -75,6 +75,7 @@ interface DMItemManagerSectionProps {
   creationOnly?: boolean;
   onCreatedItem?: (item: ManagedItem) => void;
   onCancelCreation?: () => void;
+  renderCampaignFields?: (item: ManagedItem, update: (key: string, value: string) => void) => React.ReactNode;
 }
 
 type ItemEditorPanel = "basics" | "assignment" | "tags" | "details" | "effects" | "preview";
@@ -599,7 +600,7 @@ function getSuggestedTags(editingItem: ManagedItem | null, itemTags: TagDefiniti
   }).slice(0, 8);
 }
 
-export function DMItemManagerSection({ players, managedItems, itemTags, onPersistItems, onPersistTags, creationOnly = false, onCreatedItem, onCancelCreation }: DMItemManagerSectionProps) {
+export function DMItemManagerSection({ players, managedItems, itemTags, onPersistItems, onPersistTags, creationOnly = false, onCreatedItem, onCancelCreation, renderCampaignFields }: DMItemManagerSectionProps) {
   const [itemFilterTab, setItemFilterTab] = useState<string>("all");
   const [itemSearch, setItemSearch] = useState("");
   const [editingItem, setEditingItem] = useState<ManagedItem | null>(() => creationOnly ? makeItemFromTemplate(ITEM_TEMPLATES[0], itemTags) : null);
@@ -613,6 +614,8 @@ export function DMItemManagerSection({ players, managedItems, itemTags, onPersis
   const [tagSaving, setTagSaving] = useState(false);
   const [activeInfoFieldId, setActiveInfoFieldId] = useState<string | null>(null);
   const [viewingItem, setViewingItem] = useState<ManagedItem | null>(null);
+  const [saveError, setSaveError] = useState("");
+  const [savingItem, setSavingItem] = useState(false);
   const originalAssignedToRef = useRef<string[]>([]);
 
   const updateItemField = <K extends keyof ManagedItem>(key: K, value: ManagedItem[K]) => {
@@ -952,6 +955,14 @@ export function DMItemManagerSection({ players, managedItems, itemTags, onPersis
     }
   };
 
+  const saveItemOperation = async (operation: () => Promise<void>) => {
+    setSaveError("");
+    setSavingItem(true);
+    try { await operation(); }
+    catch (error) { setSaveError(error instanceof Error ? error.message : "The item could not be saved."); }
+    finally { setSavingItem(false); }
+  };
+
   const effectKeys = useMemo(() => {
     if (!editingItem) return [] as string[];
     return Object.keys(editingItem.customFields || {})
@@ -1102,6 +1113,7 @@ export function DMItemManagerSection({ players, managedItems, itemTags, onPersis
 
   return (
     <div className="space-y-4">
+      {saveError && <p role="alert" style={S_RED}>{saveError}</p>}
       {!creationOnly && <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h2 className="text-[16px]" style={S_ACCENT_HDR}>Manage Player Items</h2>
@@ -1476,6 +1488,7 @@ export function DMItemManagerSection({ players, managedItems, itemTags, onPersis
 
           {editorPanel === "details" && (
             <div className="space-y-4">
+              {renderCampaignFields?.(editingItem, (key, value) => updateItemField("campaignFields", { ...editingItem.campaignFields, [key]: value }))}
               <div className={`${retro.raised} bg-[#0E0E35] p-3`}>
                 <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
                   <div>
@@ -2023,7 +2036,7 @@ export function DMItemManagerSection({ players, managedItems, itemTags, onPersis
           </div>
 
           <div className="flex gap-2 pt-4 flex-wrap">
-            <button onClick={handleSaveItem} disabled={!editingItem.name.trim()} className={`${retro.button} px-6 py-2 text-[12px] flex items-center gap-2`} style={editingItem.name.trim() ? S_GREEN_BTN : { color: "#5A6A8A", border: "1px solid #2A2A4A", background: "#121233" }}>
+            <button onClick={() => void saveItemOperation(handleSaveItem)} disabled={savingItem || !editingItem.name.trim()} className={`${retro.button} px-6 py-2 text-[12px] flex items-center gap-2`} style={editingItem.name.trim() ? S_GREEN_BTN : { color: "#5A6A8A", border: "1px solid #2A2A4A", background: "#121233" }}>
               <Save size={14} /> {isAddingNewItem ? "Add Item" : "Save Changes"}
             </button>
             <button onClick={handleCancelItemEdit} className={`${retro.button} px-6 py-2 text-[12px]`} style={S_TEXT}>Cancel</button>
@@ -2111,7 +2124,7 @@ export function DMItemManagerSection({ players, managedItems, itemTags, onPersis
                       <button onClick={(event) => { event.stopPropagation(); startEditingItem(item); }} className={`${retro.button} px-3 py-1.5 text-[11px] flex items-center gap-1.5`} style={S_ACCENT}>
                         <Edit size={12} /> Edit
                       </button>
-                      <button onClick={(event) => { event.stopPropagation(); handleDeleteItem(item.id); }} className={`${retro.button} px-3 py-1.5 text-[11px] flex items-center gap-1.5`} style={S_RED}>
+                      <button disabled={savingItem} onClick={(event) => { event.stopPropagation(); void saveItemOperation(() => handleDeleteItem(item.id)); }} className={`${retro.button} px-3 py-1.5 text-[11px] flex items-center gap-1.5`} style={S_RED}>
                         <Trash2 size={12} /> Delete
                       </button>
                     </div>

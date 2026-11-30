@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useWP4Cloud } from "./cloud-context";
 import { Navigate, useParams } from "react-router";
-import { armorClass, balance, changeHealth, endEffectTurn, grantItem, putRecord, type InformationRecord, type SourceRecord } from "./campaign-model";
+import { armorClass, balance, changeHealth, endEffectTurn, grantItem, putRecord, talentCardIds, type InformationRecord, type SourceRecord } from "./campaign-model";
+import { getLevelCategoryEntries, MAGIC_TIER_LABELS, MAGIC_TIER_ORDER } from "../lib/card-placement";
+import { RecordText } from "./record-text";
 import { ATTRIBUTES, id, type Character } from "./model";
 import { TREASURY } from "./navigation";
 import { NodeProgress, Talents } from "./node-trees";
@@ -29,7 +31,7 @@ function PersonalSection(props: CharacterPage & { page: PersonalPage }) {
   const { page, character } = props;
   const sections: Record<PersonalPage, string[]> = {
     character: ["Character Sheet", "Status Effect Tracker", "Source Tracker"],
-    progression: ["Level", "Magic Lists", "Node Trees"],
+    progression: ["Level", "Level Abilities", "Magic Lists", "Node Trees"],
     inventory: ["Equipment", "Money Tracker", "Full Inventory"],
     cards: ["Cards", "Node Trees"],
     information: [],
@@ -45,7 +47,8 @@ function PersonalSection(props: CharacterPage & { page: PersonalPage }) {
       <Level {...props}/>
       <NodeProgress campaign={props.campaign} characterId={character.id} open={() => setTab("Node Trees")}/>
     </div>}
-    {tab === "Magic Lists" && <Cards {...props} magic/>}
+    {tab === "Magic Lists" && <Cards key="magic" {...props} list="magic"/>}
+    {tab === "Level Abilities" && <Cards key="levels" {...props} list="levels"/>}
     {tab === "Equipment" && <Equipment {...props}/>}
     {tab === "Money Tracker" && <PersonalMoney {...props}/>}
     {tab === "Full Inventory" && <Inventory {...props}/>}
@@ -159,31 +162,41 @@ function Level({ campaign, update, character }: CharacterPage) {
   </Panel>;
 }
 
-function Cards({ campaign, update, character, isDM, magic = false }: CharacterPage & { magic?: boolean }) {
+function Cards({ campaign, update, character, isDM, list = "cards" }: CharacterPage & { list?: "cards" | "magic" | "levels" }) {
   const [search, setSearch] = useState("");
   const [type, setType] = useState("");
   const [adding, setAdding] = useState(false);
   const [selection, setSelection] = useState("");
-  const records = campaign.assignments.filter(row => row.characterId === character.id && row.kind === "ability")
-    .flatMap(assignment => {
-      const record = campaign.abilities.find(row => row.id === assignment.recordId);
-      return record ? [{ assignment, record }] : [];
-    });
-  const types = [...new Set(records.map(row => row.record.kind).filter(Boolean))].sort();
-  const filtered = records.filter(({ record }) => (!type || record.kind === type) && matchesSearch(search, record.name, record.kind, record.description));
+  const assigned = campaign.assignments.filter(row => row.characterId === character.id && row.kind === "ability");
+  const placements = campaign.editorLibrary?.placements?.[character.id];
+  const unlocked = new Set(campaign.unlocks.filter(row => row.characterId === character.id).map(row => row.talentId));
+  const progression = campaign.talents.filter(node => unlocked.has(node.id)).flatMap(talentCardIds);
+  const levels = (placements?.levels ?? []).flatMap(level => getLevelCategoryEntries(level).map(entry => ({ ...entry, placement: level.name })));
+  const spells = (placements?.magic ?? []).flatMap(group => MAGIC_TIER_ORDER.flatMap(tier => group.tiers[tier].map(cardId => ({
+    cardId, placement: group.name, note: `${MAGIC_TIER_LABELS[tier]}${group.learnedCardIds?.includes(cardId) ? " · Learned" : ""}`,
+  }))));
+  const ids = new Set([...assigned.map(row => row.recordId), ...progression, ...levels.filter(row => row.showInCards).map(row => row.cardId)]);
+  const sources = list === "magic" ? spells : list === "levels" ? levels : campaign.abilities.filter(record => ids.has(record.id))
+    .map(record => ({ cardId: record.id, placement: record.kind }));
+  const records = sources.flatMap(source => {
+    const record = campaign.abilities.find(card => card.id === source.cardId);
+    return record ? [{ ...source, record, assignment: assigned.find(row => row.recordId === record.id) }] : [];
+  });
+  const types = [...new Set(records.map(row => row.placement).filter(Boolean))].sort();
+  const filtered = records.filter(({ record, placement }) => (!type || placement === type) && matchesSearch(search, record.name, record.kind, record.description));
   const current = filtered.find(({ record }) => record.id === selection) ?? filtered[0];
-  const unassigned = campaign.abilities.filter(row => !records.some(({ record }) => row.id === record.id));
+  const unassigned = campaign.abilities.filter(row => !assigned.some(assignment => row.id === assignment.recordId));
   const image = current && campaign.images.find(row => row.id === current.record.imageId);
   return <>
-    <Workspace sidebar={<Panel title={magic ? "Magic Lists" : "Character cards"}>
+    <Workspace sidebar={<Panel title={list === "magic" ? "Magic Lists" : list === "levels" ? "Level Abilities" : "Character cards"}>
       <FilterInput label="Search cards" value={search} onChange={setSearch}/>
       <FilterSelect label="List" value={type} onChange={setType} options={[{ value: "", label: "All lists" }, ...types.map(value => ({ value, label: value }))]}/>
-      <div className="wp-index-list">{filtered.map(({ record }) => <IndexButton key={record.id} selected={current?.record.id === record.id} onClick={() => setSelection(record.id)} note={record.kind}>{record.name}</IndexButton>)}</div>
-      {isDM && <Action disabled={!unassigned.length} onClick={() => setAdding(true)}>Assign card</Action>}
+      <div className="wp-index-list">{filtered.map(({ record, placement, ...row }, index) => <IndexButton key={`${record.id}-${placement}-${index}`} selected={current?.record.id === record.id} onClick={() => setSelection(record.id)} note={"note" in row ? String(row.note) : placement}>{record.name}</IndexButton>)}</div>
+      {isDM && list === "cards" && <Action disabled={!unassigned.length} onClick={() => setAdding(true)}>Assign card</Action>}
       {isDM && <SetupLink to="/interface/dm-area/cards">Manage cards</SetupLink>}
     </Panel>}>
-      {current ? <Panel title={current.record.name} actions={<Action secondary onClick={() => update(state => ({
-        ...state, assignments: state.assignments.filter(row => row.id !== current.assignment.id),
+      {current ? <Panel title={current.record.name} actions={isDM && list === "cards" && current.assignment && <Action secondary onClick={() => update(state => ({
+        ...state, assignments: state.assignments.filter(row => row.id !== current.assignment?.id),
       }))}>Unassign card</Action>}>
         {image && <><img className="wp-workspace-thumbnail" src={image.source} alt={image.name}/>{image.credit && <p className="wp-help">{image.credit}</p>}</>}
         <dl className="wp-workspace-details">
@@ -192,7 +205,7 @@ function Cards({ campaign, update, character, isDM, magic = false }: CharacterPa
           {current.record.range && <><dt>Range</dt><dd>{current.record.range}</dd></>}
           {current.record.roll && <><dt>Roll</dt><dd>{current.record.roll}</dd></>}
         </dl>
-        <p className="wp-preserve-text">{current.record.description}</p>
+        <RecordText text={current.record.description} html={current.record.editor?.html}/>
       </Panel> : <EmptyState title={records.length ? "No matching cards" : "No cards assigned"}>{records.length ? "Try a different search or list." : "Assign cards from the campaign library."}</EmptyState>}
       {character.abilities && <Panel title="Ability notes"><p className="wp-preserve-text">{character.abilities}</p></Panel>}
     </Workspace>
@@ -256,7 +269,7 @@ function Inventory({ campaign, update, character, isDM, equippedOnly = false }: 
           {current.item.armor > 0 && <><dt>Defense bonus</dt><dd>{current.item.armor}</dd></>}
           {current.item.damage && <><dt>Damage or effect</dt><dd>{current.item.damage}</dd></>}
         </dl>
-        <p className="wp-preserve-text">{current.item.description}</p>
+        <RecordText text={current.item.description} html={current.item.editor?.html}/>
         <PageActions>
           <Action secondary onClick={() => update(state => ({ ...state, holdings: state.holdings.map(row => row.id === current.holding.id ? { ...row, equipped: !row.equipped } : row) }))}>{current.holding.equipped ? "Unequip" : "Equip"}</Action>
           <Action secondary onClick={() => setRemoving(true)}>Use / remove</Action>

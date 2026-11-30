@@ -3,6 +3,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { wp4EditorModules } from './utils/wp4-editor-modules.mjs'
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url))
 const wp4Proxy = {
@@ -71,6 +72,7 @@ export default defineConfig({
   server: { proxy: wp4Proxy },
   preview: { proxy: wp4Proxy },
   plugins: [
+    wp4EditorModules(rootDir),
     // The React and Tailwind plugins are both required for Make, even if
     // Tailwind is not being actively used - do not remove them.
     react(),

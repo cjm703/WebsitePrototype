@@ -33,6 +33,7 @@ export interface NodeTreeNode {
   shrouded?: boolean; // if true, cards are hidden from player view
   color?: string; // custom node color
   shape?: NodeShape; // node shape, defaults to circle
+  pointCost?: number;
 }
 
 export interface NodeTree {
@@ -1006,11 +1007,13 @@ interface DMNodeTreeBuilderProps {
   cards: CardRef[];
   onCardNodeAssign?: (cardId: string, treeId: string, nodeId: string) => void;
   onCardNodeUnassign?: (cardId: string) => void;
+  allowCampaignTrees?: boolean;
+  showPointCosts?: boolean;
 }
 
 type DmEditorTab = "properties" | "prereqs" | "cards" | "connections";
 
-export function DMNodeTreeBuilder({ players, cards, onCardNodeAssign, onCardNodeUnassign }: DMNodeTreeBuilderProps) {
+export function DMNodeTreeBuilder({ players, cards, onCardNodeAssign, onCardNodeUnassign, allowCampaignTrees = true, showPointCosts = false }: DMNodeTreeBuilderProps) {
   const [trees, setTrees] = useState<NodeTree[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1486,9 +1489,9 @@ useEffect(() => {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void importLotusTrees()} disabled={importingLotusTrees} className={`${retro.button} px-3 py-1.5 text-[11px] flex items-center gap-1 disabled:opacity-60`} style={{ color: "#C9A1F4" }} title="Add the four Lotus path diagrams without replacing existing trees">
+          {allowCampaignTrees && <button type="button" onClick={() => void importLotusTrees()} disabled={importingLotusTrees} className={`${retro.button} px-3 py-1.5 text-[11px] flex items-center gap-1 disabled:opacity-60`} style={{ color: "#C9A1F4" }} title="Add the four Lotus path diagrams without replacing existing trees">
             <GitBranch size={12} /> {importingLotusTrees ? "Importing Lotus..." : "Import Lotus Trees"}
-          </button>
+          </button>}
           <button onClick={() => setShowNewTreeForm(true)} className={`${retro.button} px-3 py-1.5 text-[11px] flex items-center gap-1`} style={{ color: NT_ACCENT }}>
             <Plus size={12} /> New Tree
           </button>
@@ -1900,6 +1903,10 @@ useEffect(() => {
                         className={`${retro.sunken} bg-[#0A0A28] px-3 py-1.5 text-[11px] w-full outline-none`} style={S_TEXT}
                       />
                       <div className="text-[8px] leading-relaxed" style={S_DIM}>External links are visual references only. Use Prereqs to set unlock requirements.</div>
+                      {showPointCosts && <label className="text-[9px] block" style={S_MUTED}>Training point cost
+                        <input type="number" min={0} max={1000000} value={editingNode.pointCost ?? 1} onChange={e => updateNode(editingNode.id, { pointCost: Math.min(1000000, Math.max(0, parseInt(e.target.value) || 0)) })}
+                          className={`${retro.sunken} bg-[#0A0A28] px-3 py-1.5 text-[12px] w-full outline-none`} style={S_TEXT}/>
+                      </label>}
                       <div className="flex gap-3">
                         <div className="flex-1">
                           <label className="text-[9px] block mb-0.5" style={S_MUTED}>Rank:</label>

@@ -2,6 +2,7 @@ import { armorClass, concealedOnMap, purchaseOrder, shopTradingStatus, talentCar
 import type { Campaign } from "../../../src/wp4/model.ts";
 import type { CampaignCommand } from "../../../src/wp4/cloud-model.ts";
 import { adjustReceipt } from "../../../src/wp4/receipt-adjustments.ts";
+import { wikiForPlayer, wikiImageIds } from "../../../src/wp4/wiki-access.ts";
 
 export class AccessDenied extends Error {}
 const refuse = () => { throw new AccessDenied("Your profile cannot make this change."); };
@@ -17,14 +18,19 @@ export function campaignView(campaign: Campaign, profileId: string): Campaign {
     row.shrouded && !unlocked.has(row.id) ? { ...row, name: "Unknown node", description: "", abilityId: "", cardIds: [], externalSource: "" } : row);
   const talentIds = new Set(talents.map(row => row.id));
   const assignments = campaign.assignments.filter(own);
-  const cardIds = new Set([...assignments.filter(row => row.kind === "ability").map(row => row.recordId), ...talents.flatMap(talentCardIds)]);
-  const abilities = campaign.abilities.filter(row => cardIds.has(row.id));
+  const placements = campaign.editorLibrary?.placements?.[profileId];
+  const classCards = placements ? [...placements.magic.flatMap(list => Object.values(list.tiers).flat()),
+    ...placements.levels.flatMap(level => level.cardEntries?.map(entry => entry.cardId) ?? level.cardIds ?? [])] : [];
+  const cardIds = new Set([...assignments.filter(row => row.kind === "ability").map(row => row.recordId), ...talents.flatMap(talentCardIds), ...classCards]);
+  const abilities = campaign.abilities.filter(row => cardIds.has(row.id)).map(row => row.editor ? { ...row, editor: { ...row.editor, everyone: undefined } } : row);
   const holdings = campaign.holdings.filter(own);
   const ownedItems = new Set(holdings.map(row => row.itemId));
   const shops = new Map(campaign.shops.map(row => [row.id, shopTradingStatus(row, profileId)]));
-  const items = campaign.items.filter(row => !row.shopId || shops.get(row.shopId) === "Open" || ownedItems.has(row.id));
+  const items = campaign.items.filter(row => ownedItems.has(row.id) || (!row.editor?.duplicatedFrom || row.stock > 0) && (!row.shopId || shops.get(row.shopId) === "Open"))
+    .map(row => row.editor ? { ...row, editor: { ...row.editor, everyone: undefined } } : row);
+  const lore = wikiForPlayer(campaign.lore, profileId);
   const imageIds = new Set([campaign.map.imageId, ...items.map(row => row.imageId), ...abilities.map(row => row.imageId),
-    ...campaign.lore.flatMap(row => [row.coverImageId, ...(row.blocks ?? []).flatMap(block => block.type === "image" ? [block.imageId] : [])])]);
+    ...wikiImageIds(lore)]);
   const places = campaign.places.filter(place => !concealedOnMap(campaign, place));
   const placeIds = new Set(places.map(row => row.id));
   return {
@@ -33,6 +39,9 @@ export function campaignView(campaign: Campaign, profileId: string): Campaign {
       ...row, armor: Math.min(999, armorClass(campaign, row)), inventory: "", abilities: "", notes: "",
     }),
     archivedCharacters: [], dmProfileSubtitle: undefined, wikiVersions: [], investigations: [],
+    lore, wikiMainPageId: lore.some(article => article.id === campaign.wikiMainPageId) ? campaign.wikiMainPageId : undefined,
+    editorLibrary: campaign.editorLibrary && { placements: placements ? { [profileId]: placements } : undefined,
+      wikiCustomPanelStyles: campaign.editorLibrary.wikiCustomPanelStyles },
     quests: [], loans: [], posts: [], strongholds: [], recipes: [], workOrders: [], salvageRules: [], loanOffers: [],
     ledger: campaign.ledger.filter(own), receipts, receiptAdjustments: campaign.receiptAdjustments.filter(row => receiptIds.has(row.receiptId)),
     holdings, assignments, abilities, items, images: campaign.images.filter(row => imageIds.has(row.id)),
@@ -79,7 +88,24 @@ const playerFields = new Set<string>(["characters", "holdings", "assignments", "
   "battle", "sessions", "timeline", "calendar", "calendarEvents"]);
 
 export function saveCampaignAs(stored: Campaign, edited: Campaign, profileId: string): Campaign {
-  if (profileId === "dm") return edited;
+  if (profileId === "dm") {
+    const previous = new Set([...stored.characters, ...stored.archivedCharacters].map(player => player.id));
+    const added = edited.characters.filter(player => !previous.has(player.id));
+    if (!added.length) return edited;
+    const items = edited.items.filter(item => item.editor?.everyone);
+    const cards = edited.abilities.filter(card => card.editor?.everyone);
+    const holdings = [...edited.holdings];
+    const assignments = [...edited.assignments];
+    for (const player of added) {
+      for (const item of items) if (!holdings.some(row => row.characterId === player.id && row.itemId === item.id)) {
+        holdings.push({ id: crypto.randomUUID(), characterId: player.id, itemId: item.id, quantity: 1, equipped: false });
+      }
+      for (const card of cards) if (!assignments.some(row => row.characterId === player.id && row.kind === "ability" && row.recordId === card.id)) {
+        assignments.push({ id: crypto.randomUUID(), characterId: player.id, kind: "ability", recordId: card.id });
+      }
+    }
+    return { ...edited, holdings, assignments };
+  }
   const view = campaignView(stored, profileId);
   for (const key of new Set([...Object.keys(view), ...Object.keys(edited)]) as Set<keyof Campaign>) {
     if (!playerFields.has(key) && !equal(view[key], edited[key])) refuse();

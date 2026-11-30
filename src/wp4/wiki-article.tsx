@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, lazy, Suspense } from "react";
 import { Link, useParams } from "react-router";
 import { concealedOnMap } from "./campaign-model";
 import { WIKI, wikiArticlePath, wikiEditPath } from "./navigation";
@@ -128,6 +128,13 @@ export function WikiArticleLayout({ entry, campaign, preview = false }: { entry:
   </div>;
 }
 
+const WikiReader = lazy(() => import("./wiki-reader-workspace").then(module => ({ default: module.WikiReaderWorkspace })));
+
+export function PublishedWikiArticle({ entry, campaign }: { entry: Lore; campaign: Campaign }) {
+  if (!entry.editorPage) return <WikiArticleLayout entry={entry} campaign={campaign}/>;
+  return <Suspense fallback={<p className="wp-help" role="status">Loading article…</p>}><WikiReader articleId={entry.id} embedded/></Suspense>;
+}
+
 export function WikiArticle({ campaign, isDM }: { campaign: Campaign } & Role) {
   const { entryId } = useParams();
   const entry = campaign.lore.find(row => row.id === entryId);
@@ -139,6 +146,6 @@ export function WikiArticle({ campaign, isDM }: { campaign: Campaign } & Role) {
       </nav>
       {isDM && <Link className="wp-button secondary" to={wikiEditPath(entry.id)}>Edit article</Link>}
     </PageActions>
-    <WikiArticleLayout entry={entry} campaign={campaign}/>
+    <PublishedWikiArticle entry={entry} campaign={campaign}/>
   </>;
 }

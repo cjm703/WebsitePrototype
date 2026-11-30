@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 
-const vite=await createServer({configFile:false,envFile:false,root:process.cwd(),appType:"custom",server:{middlewareMode:true},optimizeDeps:{noDiscovery:true,include:[]}});
+const vite=await createServer({configFile:false,envFile:false,root:process.cwd(),appType:"custom",server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true,include:[]}});
 try {
   const base=await vite.ssrLoadModule("/src/wp4/model.ts");
   const rules=await vite.ssrLoadModule("/src/wp4/campaign-model.ts");
@@ -242,7 +242,6 @@ try {
     "interface/search-results?q=Test":"Wiki articles",
     "interface/inet-news":"Search news",
     "interface/inet-page/article":"Article contents",
-    "interface/wiki-editor/article":"Live article canvas",
     "interface/combat":"Table log",
     "interface/combat/music":"Playlist",
     "interface/commerce":"Shop Directory",
@@ -253,13 +252,10 @@ try {
     "interface/dm-area/players":"Archived profiles",
     "interface/dm-area/receipts":"Purchase receipts",
     "interface/dm-area/status":"Supabase",
-    "interface/dm-area/library":"Status effects",
-    "interface/dm-area/cards":"New card",
+    "interface/dm-area/library?tab=effects":"Status effects",
     "interface/dm-area/images":"Image library",
-    "interface/dm-area/nodes":"Manage trees",
     "interface/dm-area/information":"Shared campaign files",
     "interface/dm-area/news":"New notice",
-    "interface/dm-area/tags":"New tag",
     "interface/dm-area/wiki":"Link graph",
     "interface/dm-area/customization":"Edit DM display settings",
     "interface/dm-area/calendar":"Print month",

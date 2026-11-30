@@ -45,7 +45,7 @@ export function Market(props: CommerceProps) {
   const shop = requestedShop === "" ? generalShop : campaign.shops.find(row => row.id === requestedShop);
   const featuredItem = params.get("item") ?? "";
   const shopOpen = !shop || isDM || shopTradingStatus(shop, profileId) === "Open";
-  const generalStock = campaign.items.some(row => !row.shopId);
+  const generalStock = campaign.items.some(row => !row.shopId && (!row.editor?.duplicatedFrom || row.stock > 0));
   const listings = generalStock ? [...campaign.shops, generalShop] : campaign.shops;
   const itemCount = cart.reduce((total, row) => total + row.quantity, 0);
   const characterId = isDM ? (campaign.characters.find(row => row.id === recipient) ?? campaign.characters[0])?.id || "" : profileId || "";
@@ -160,7 +160,7 @@ function Storefront({ campaign, shop, isDM, profileId, edit, featuredItem, addIt
   shop: Shop; featuredItem: string; edit: () => void; addItem: (item: Item) => void; cartQuantity: (id: string) => number;
 }) {
   const [category, setCategory] = useState<string | null>(null);
-  const stock = campaign.items.filter(row => row.shopId === shop.id);
+  const stock = campaign.items.filter(row => row.shopId === shop.id && (!row.editor?.duplicatedFrom || row.stock > 0));
   const [query, setQuery] = useState(() => stock.find(row => row.id === featuredItem)?.name ?? "");
   const [rarity, setRarity] = useState("");
   const [sort, setSort] = useState("Name");

@@ -4,6 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { parse } from "@babel/parser";
 import { createServer } from "vite";
+import { wp4EditorModules } from "./wp4-editor-modules.mjs";
 
 const root = process.cwd();
 // Keep the shipped images tied to their verified reuse terms and ship
@@ -71,6 +72,14 @@ try {
   // WP4 to original seeds, auth, remote APIs, or global campaign styling.
   const visited = new Set();
   const allowedPackages = /^(react|react-dom(?:\/client)?|react-router|lucide-react)$/;
+  const scopedEditors = /^@wp4-editor\/(items|cards|wiki|nodes|article|tags|formatted-text)$/;
+  const allowedLibrary = /[\\/]src[\\/]lib[\\/](?:card-placement|sanitize-rich-html|weight-rules|wiki-article-blocks)\.ts$/;
+  const compiler = wp4EditorModules(root);
+  const wikiModule = compiler.resolveId("@wp4-editor/wiki");
+  assert.match(compiler.resolveId("@/lib/player-state-api", wikiModule), /\/wp4\/editor-runtime\/services\.ts$/);
+  assert.match(compiler.resolveId("./safe-storage", wikiModule), /\/wp4\/editor-runtime\/storage\.ts$/);
+  assert.match(compiler.resolveId("../data/campaign-ability-pack", compiler.resolveId("@wp4-editor/cards")), /\/wp4\/editor-runtime\/empty-catalog\.ts$/);
+  assert.throws(() => compiler.resolveId("@/utils/supabase/client", wikiModule), /Unexpected WP4 editor dependency/);
   function visit(filename) {
     if (visited.has(filename)) return;
     visited.add(filename);
@@ -81,13 +90,17 @@ try {
     if (path.basename(filename) === "cloud-api.ts") assert.match(source, /\bfetch\s*\(CLOUD_PATH/);
     else assert.doesNotMatch(source, /\bfetch\s*\(/);
     const ast = parse(source, { sourceType: "module", plugins: ["typescript", "jsx"] });
-    for (const statement of ast.program.body) {
-      if (statement.type !== "ImportDeclaration") continue;
-      const specifier = statement.source.value;
-      if (!specifier.startsWith(".")) { assert.match(specifier, allowedPackages); continue; }
+    const imports = ast.program.body.filter(node => node.type === "ImportDeclaration" && node.importKind !== "type").map(node => node.source.value);
+    for (const match of source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)) imports.push(match[1]);
+    for (const specifier of imports) {
+      if (!specifier.startsWith(".")) {
+        if (!scopedEditors.test(specifier)) assert.match(specifier, allowedPackages);
+        continue;
+      }
       const base = path.resolve(path.dirname(filename), specifier);
       const resolved = [base, `${base}.ts`, `${base}.tsx`].find(file => fs.existsSync(file) && fs.statSync(file).isFile());
-      assert(resolved, `Missing import ${specifier}`); visit(resolved);
+      assert(resolved, `Missing import ${specifier}`);
+      if (!allowedLibrary.test(resolved)) visit(resolved);
     }
   }
   visit(path.join(root, "src/wp4/main.tsx"));

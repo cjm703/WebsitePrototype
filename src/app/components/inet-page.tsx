@@ -399,8 +399,9 @@ export function PublicInetPage() {
   return <InetPage publicMode />;
 }
 
-export function InetPage({ publicMode = false }: { publicMode?: boolean }) {
-  const { id } = useParams();
+export function InetPage({ publicMode = false, articleId, siteName, embedded = false }: { publicMode?: boolean; articleId?: string; siteName?: string; embedded?: boolean }) {
+  const params = useParams();
+  const id = articleId ?? params.id;
   const navigate = useNavigate();
   const [revealedPanels, setRevealedPanels] = useState<Set<string>>(new Set());
   const [articleRevealed, setArticleRevealed] = useState(false);
@@ -582,7 +583,7 @@ export function InetPage({ publicMode = false }: { publicMode?: boolean }) {
               <Search size={12} className="inline mr-1" /> Return to Wiki
             </button>
           </div>
-          <span className="text-[9px] mt-6" style={{ color: "#2A3A5A" }}>I-Net Wiki | An Intelli Corporation Product | 2026</span>
+          {!siteName && <span className="text-[9px] mt-6" style={{ color: "#2A3A5A" }}>I-Net Wiki | An Intelli Corporation Product | 2026</span>}
         </div>
       </div>
     );
@@ -882,7 +883,7 @@ export function InetPage({ publicMode = false }: { publicMode?: boolean }) {
                 alt={block.imageAlt || block.title || "Article media"}
                 className="w-full"
                 onClick={() => {
-                  if (block.behavior?.clickAction === "expandImage" && block.imageUrl) window.open(block.imageUrl, "_blank");
+                  if (block.behavior?.clickAction === "expandImage" && block.imageUrl && /^(?:https?:|data:image\/(?:png|gif|jpe?g|webp|avif);base64,|\/)/i.test(block.imageUrl)) window.open(block.imageUrl, "_blank", "noopener");
                 }}
                 style={{
                   border: block.imageFrameStyle === "none" ? undefined : `${block.imageFrameStyle === "thick" ? 3 : 1}px solid ${borderTone}`,
@@ -1143,9 +1144,9 @@ export function InetPage({ publicMode = false }: { publicMode?: boolean }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: darken(bg, 15), fontFamily: font }}>
+    <div data-wiki-content={siteName ? "" : undefined} className="min-h-screen flex flex-col" style={{ background: darken(bg, 15), fontFamily: font }}>
       {/* Wiki Toolbar */}
-      <div className={`${retro.toolbar} flex items-center justify-between`}>
+      {!embedded && <div className={`${retro.toolbar} flex flex-wrap items-center justify-between gap-2`}>
         <div className="flex items-center gap-3">
           <button onClick={() => navigate(-1)} className="text-[11px] hover:opacity-80 flex items-center gap-1" style={S_ACCENT}>
             <ArrowLeft size={12} /> Back
@@ -1164,7 +1165,7 @@ export function InetPage({ publicMode = false }: { publicMode?: boolean }) {
           </button>
         </div>
         <button onClick={() => navigate(authenticatedPath("/interface"))} className="text-[11px] hover:opacity-80" style={S_ACCENT}>Interface</button>
-      </div>
+      </div>}
 
       {/* Breadcrumb bar */}
       <div
@@ -1898,13 +1899,13 @@ export function InetPage({ publicMode = false }: { publicMode?: boolean }) {
               <span className="text-[10px]" style={{ color: mutedText, fontFamily: font }}>{page.footerText}</span>
             ) : (
               <span className="text-[10px]" style={{ color: mutedText }}>
-                This article is part of the I-Net Wiki | Category: {page.category} | Last updated: {formatWikiDate(page.updatedAt, page.dateAdded)}
+                {siteName ? `${page.category} · ${formatWikiDate(page.updatedAt, page.dateAdded)}` : <>This article is part of the I-Net Wiki | Category: {page.category} | Last updated: {formatWikiDate(page.updatedAt, page.dateAdded)}</>}
               </span>
             )}
-            <br />
+            {!siteName && <><br />
             <span className="text-[9px]" style={{ color: darken(mutedText, 20) }}>
               I-Net Wiki | An Intelli Corporation Product | 2026
-            </span>
+            </span></>}
           </div>
         </div>
       </div>

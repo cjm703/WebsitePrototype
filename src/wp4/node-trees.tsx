@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import {
   characterTraining, putRecord, talentCardIds, talentLabel, talentPrerequisites, talentStatus, treeIsAssigned,
   type Talent,
@@ -10,6 +10,8 @@ import { treeLabel, treeOptions } from "./node-tree-management";
 import { Action, CharacterSelect, EditorDialog, EmptyState, Metric, Notice, PageActions, Panel, type PageProps } from "./ui";
 import { FilterSelect, SubTabs } from "./workspace";
 import { useWP4Cloud } from "./cloud-context";
+
+const NodeEditorWorkspace = lazy(() => import("./node-editor-workspace").then(module => ({ default: module.NodeEditorWorkspace })));
 
 const pointLabel = (count: number) => `${count} ${count === 1 ? "point" : "points"}`;
 const assignedNodes = (campaign: Campaign, characterId: string) =>
@@ -30,11 +32,13 @@ export function NodeProgress({ campaign, characterId, open }: { campaign: Campai
 }
 
 export function Talents(props: PageProps & { fixedCharacterId?: string; startManaging?: boolean }) {
-  const [tab, setTab] = useState("Manage trees");
+  const [tab, setTab] = useState("Node editor");
   if (!props.startManaging) return <CharacterTrees {...props}/>;
   return <>
-    <SubTabs label="Node Tree tools" options={["Manage trees", "Character trees"]} value={tab} onChange={setTab}/>
-    {tab === "Manage trees" ? <TreeManagement {...props}/> : <CharacterTrees {...props} manage/>}
+    <SubTabs label="Node Tree tools" options={["Node editor", "Layout tools", "Character trees"]} value={tab} onChange={setTab}/>
+    {tab === "Node editor" && <Suspense fallback={<p className="wp-help">Loading editor…</p>}><NodeEditorWorkspace campaign={props.campaign}/></Suspense>}
+    {tab === "Layout tools" && <TreeManagement {...props}/>}
+    {tab === "Character trees" && <CharacterTrees {...props} manage/>}
   </>;
 }
 

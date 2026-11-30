@@ -249,3 +249,6 @@
   .wp-connection-graph { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .wp-connection-nodes { margin-inline-start: 10px; }
 }
+.wp-record-rich-text{line-height:1.55;overflow-wrap:anywhere}
+.wp-record-rich-text img{max-width:100%;height:auto}
+.wp-record-rich-text a{color:var(--wp-user-accent);text-decoration:underline}

@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowDown, ArrowRight, ArrowUp, BookOpen, Boxes, CalendarDays, Cog, Folder, Users } from "lucide-react";
 import { normalizeAppearance, type Appearance } from "./appearance";
 import { AppearanceSettings } from "./appearance-page";
 import { useWP4Cloud } from "./cloud-context";
 import { SETTING } from "./cloud-model";
-import { armorClass, imageSource, putRecord, type CampaignImage, type CampaignTag, type GameScore, type Notice as CampaignNotice } from "./campaign-model";
+import { armorClass, imageSource, putRecord, type CampaignImage, type GameScore, type Notice as CampaignNotice } from "./campaign-model";
 import { RecordGoldDialog } from "./economy-pages";
 import { id, type Character } from "./model";
 import { MANAGE_RECEIPTS, TREASURY } from "./navigation";
@@ -199,16 +199,10 @@ export function ManageNews({ campaign, update }: PageProps) {
     remove={row => update(state => ({ ...state, notices: state.notices.filter(notice => notice.id !== row.id) }))}/>;
 }
 
-export function ManageTags({ campaign, update }: PageProps) {
-  return <EntityManager<CampaignTag> title="Tags" singular="tag" rows={campaign.tags} fields={[
-    { key: "name", label: "Tag name", required: true }, { key: "description", label: "Description", type: "textarea" },
-  ]} save={row => update(state => {
-    if (state.tags.some(tag => tag.name.toLowerCase() === row.name.toLowerCase() && tag.id !== row.id)) throw new Error("A tag with this name already exists.");
-    return { ...state, tags: putRecord(state.tags, row) };
-  })} remove={row => update(state => ({
-    ...state, tags: state.tags.filter(tag => tag.id !== row.id),
-    lore: state.lore.map(entry => entry.tagIds?.includes(row.id) ? { ...entry, tagIds: entry.tagIds.filter(id => id !== row.id) } : entry),
-  }))} describe={row => <p>{campaign.lore.filter(entry => entry.tagIds?.includes(row.id)).length} articles<br/>{row.description}</p>}/>;
+const TagEditor = lazy(() => import("./tag-editor-workspace").then(module => ({ default: module.TagEditorWorkspace })));
+
+export function ManageTags() {
+  return <Suspense fallback={<p className="wp-help">Loading tags…</p>}><TagEditor/></Suspense>;
 }
 
 export function ImageStorage({ campaign, update }: PageProps) {

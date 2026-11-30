@@ -155,7 +155,7 @@ interface CustomPanelStyle {
   border: string;
 }
 
-interface SitePage {
+export interface SitePage {
   id: string;
   title: string;
   url: string;
@@ -632,13 +632,13 @@ const BUILTIN_WIKI_BLOCK_STYLE_PRESETS: WikiBlockStylePreset[] = [
   },
 ];
 
-function createBlankSitePage(): SitePage {
+function createBlankSitePage(palette = DEFAULT_STYLE): SitePage {
   return {
     id: `site-${uid()}` ,
     title: "", url: "", description: "", category: "Uncategorized",
     subcategories: [], dateAdded: `${DATE_MONTHS[new Date().getMonth()]} ${new Date().getDate()}, ${new Date().getFullYear()}`,
     body: "", subtitle: "", marqueeText: "", footerText: "",
-    sections: [], ...DEFAULT_STYLE,
+    sections: [], ...palette,
     headerAlign: "center", pageIcon: "globe", pageIconUrl: "",
     bodyTitle: "", bodySubtitle: "",
     underConstruction: false, showHitCounter: false, showDividers: true, hitCount: 1337,
@@ -721,16 +721,28 @@ function InlineEdit({
   );
 }
 
-export function WikiEditor() {
+type WikiEditorOptions = {
+  articleId?: string;
+  studioPath?: string;
+  startingArticle?: Partial<Pick<SitePage, "title" | "url" | "description">>;
+  palette?: typeof DEFAULT_STYLE;
+  articleLink?: (articleId: string) => string;
+  onPublish?: (page: SitePage, expectedUpdatedAt?: string) => Promise<{ sites: SitePage[] }>;
+  onReadDrafts?: () => Promise<Record<string, SitePage>>;
+  onWriteDraft?: (id: string, page: SitePage | null) => Promise<void>;
+};
+
+export function WikiEditor(options: WikiEditorOptions = {}) {
   if ((safeGetItem("inet-user-id") || "") !== "dm") {
     return <Navigate to="/interface" replace />;
   }
-  return <WikiEditorWorkspace />;
+  return <WikiEditorWorkspace {...options} />;
 }
 
-function WikiEditorWorkspace() {
+function WikiEditorWorkspace({ articleId, studioPath = "/interface/wiki-studio", startingArticle, palette, articleLink, onPublish, onReadDrafts, onWriteDraft }: WikiEditorOptions) {
   const navigate = useNavigate();
-  const { id } = useParams();
+  const params = useParams();
+  const id = articleId ?? params.id;
   const isNew = !id || id === "new";
   const currentUserId = safeGetItem("inet-user-id") || "";
 
@@ -744,13 +756,14 @@ function WikiEditorWorkspace() {
   const existingPage = useMemo(() => (isNew ? null : allPages.find((p) => p.id === id) || null), [allPages, id, isNew]);
 
   // --- Article State ---
-  const [page, setPage] = useState<SitePage>(() => createBlankSitePage());
+  const [page, setPage] = useState<SitePage>(() => ({ ...createBlankSitePage(palette), ...startingArticle }));
 
   // --- UI State ---
   const [activePanel, setActivePanel] = useState<"preview" | "settings" | "content" | "metadata" | "appearance">("preview");
   const [workspaceRailTab, setWorkspaceRailTab] = useState<"outline" | "library" | "presets" | "article">("outline");
   const [inspectorTab, setInspectorTab] = useState<"content" | "layout" | "style" | "article">("content");
   const [editorCanvasMode, setEditorCanvasMode] = useState<EditorCanvasMode>("edit");
+  const [compactWorkspacePane, setCompactWorkspacePane] = useState<"canvas" | "library" | "inspector">("canvas");
   const [responsiveFrameMode, setResponsiveFrameMode] = useState<ResponsiveFrameMode>("desktop");
   const editorPreviewMode = editorCanvasMode !== "edit";
   const isPlayerPreviewMode = editorCanvasMode === "player";
@@ -1015,9 +1028,9 @@ function WikiEditorWorkspace() {
         return;
       }
       try {
-        const drafts = await loadWikiDrafts<SitePage>().catch(() => (
+        const drafts = await (onReadDrafts ? onReadDrafts() : loadWikiDrafts<SitePage>().catch(() => (
           appStore.loadPlayerWikiEditorDrafts<Record<string, SitePage>>(currentUserId, {})
-        ));
+        )));
         if (!cancelled) setRemoteDrafts(drafts && typeof drafts === "object" ? drafts : {});
       } catch (err) {
         console.warn("Failed to load wiki drafts", err);
@@ -1028,14 +1041,14 @@ function WikiEditorWorkspace() {
 
     void loadRemoteDrafts();
     return () => { cancelled = true; };
-  }, [currentUserId]);
+  }, [currentUserId, onReadDrafts]);
 
   useEffect(() => {
     if (wikiLoading) return;
 
     if (isNew) {
       if (hydratedPageRef.current === "new") return;
-      const blank = createBlankSitePage();
+      const blank = { ...createBlankSitePage(palette), ...startingArticle };
       blank.blocks = migrateLegacyArticleToBlocks(blank);
       setPage(blank);
       setEditSummary("");
@@ -1047,7 +1060,7 @@ function WikiEditorWorkspace() {
       setUndoStack([]);
       setRedoStack([]);
       pendingUndoSnapshotRef.current = null;
-      urlManuallyEdited.current = false;
+      urlManuallyEdited.current = !!startingArticle?.url;
       hydratedPageRef.current = "new";
       return;
     }
@@ -1076,7 +1089,7 @@ function WikiEditorWorkspace() {
     pendingUndoSnapshotRef.current = null;
     urlManuallyEdited.current = !!existingPage.url;
     hydratedPageRef.current = existingPage.id;
-  }, [existingPage, isNew, wikiLoading]);
+  }, [existingPage, isNew, wikiLoading, palette, startingArticle]);
 
   const allPanelStyles = [...BUILTIN_PANEL_STYLES, ...customPanelStyles];
 
@@ -1168,9 +1181,14 @@ function WikiEditorWorkspace() {
 
   // Keep both a local recovery copy and a shared DM draft.
   useEffect(() => {
-    if (!hasUnsaved || !currentUserId || !draftsLoaded) return;
+    if (!hasUnsaved || !currentUserId || !draftsLoaded || onWriteDraft && showDraftRestore) return;
     const handle = setTimeout(() => {
       safeSetJson(draftKey, page);
+      if (onWriteDraft) {
+        setRemoteDrafts(previous => ({ ...previous, [draftStorageId]: page }));
+        void onWriteDraft(draftStorageId, page).catch(err => setRecoveryStatus(err instanceof Error ? err.message : "The draft could not be saved."));
+        return;
+      }
       setRemoteDrafts((prev) => {
         const next = { ...prev, [draftStorageId]: page };
         void saveWikiDrafts(next)
@@ -1180,7 +1198,7 @@ function WikiEditorWorkspace() {
       });
     }, 1500);
     return () => clearTimeout(handle);
-  }, [currentUserId, draftKey, draftStorageId, draftsLoaded, hasUnsaved, page]);
+  }, [currentUserId, draftKey, draftStorageId, draftsLoaded, hasUnsaved, page, onWriteDraft, showDraftRestore]);
 
   // --- Restore draft handler ---
   const restoreDraft = useCallback(() => {
@@ -1231,13 +1249,14 @@ function WikiEditorWorkspace() {
     setRemoteDrafts((prev) => {
       const next = { ...prev };
       delete next[draftStorageId];
-      void saveWikiDrafts(next)
+      if (!onWriteDraft) void saveWikiDrafts(next)
         .catch(() => appStore.savePlayerWikiEditorDrafts<Record<string, SitePage>>(currentUserId, next))
         .catch((err) => { console.warn("Failed to discard wiki draft", err); });
       return next;
     });
+    if (onWriteDraft) void onWriteDraft(draftStorageId, null).catch(err => setRecoveryStatus(err instanceof Error ? err.message : "The draft could not be cleared."));
     setShowDraftRestore(false);
-  }, [currentUserId, draftKey, draftStorageId]);
+  }, [currentUserId, draftKey, draftStorageId, onWriteDraft]);
 
   // Track changes
   const update = useCallback(<K extends keyof SitePage>(key: K, val: SitePage[K]) => {
@@ -1425,13 +1444,10 @@ function WikiEditorWorkspace() {
     try {
       let persistedPages = stored;
       try {
-        const response = await saveWikiSite(
-          data as unknown as Record<string, unknown>,
-          page.serverUpdatedAt,
-        );
+        const response = onPublish ? await onPublish(data, page.serverUpdatedAt) : await saveWikiSite(data as unknown as Record<string, unknown>, page.serverUpdatedAt);
         if (Array.isArray(response?.sites)) persistedPages = response.sites as SitePage[];
       } catch (err) {
-        if (!(err instanceof ApiRequestError) || ![404, 405].includes(err.status)) throw err;
+        if (onPublish || !(err instanceof ApiRequestError) || ![404, 405].includes(err.status)) throw err;
         await saveWikiSites(stored as unknown as Record<string, unknown>[]);
         setRecoveryStatus("The per-article wiki endpoint is not deployed yet; this save used the compatible collection fallback.");
       }
@@ -1443,9 +1459,11 @@ function WikiEditorWorkspace() {
       if (currentUserId) {
         const nextDrafts = { ...remoteDrafts };
         delete nextDrafts[draftStorageId];
-        await saveWikiDrafts(nextDrafts).catch(() => (
-          appStore.savePlayerWikiEditorDrafts<Record<string, SitePage>>(currentUserId, nextDrafts)
-        ));
+        if (onWriteDraft) {
+          await onWriteDraft(draftStorageId, null).catch(() => setRecoveryStatus("Article saved. The draft could not be cleared."));
+        } else {
+          await saveWikiDrafts(nextDrafts).catch(() => appStore.savePlayerWikiEditorDrafts<Record<string, SitePage>>(currentUserId, nextDrafts));
+        }
         setRemoteDrafts(nextDrafts);
       }
       const persistedPage = persistedPages.find((entry) => entry.id === data.id) || data;
@@ -1465,18 +1483,19 @@ function WikiEditorWorkspace() {
   };
 
   const copyPublicWikiLink = useCallback(async () => {
-    if (isNew) {
-      setError("Publish this article before copying its public link.");
+    if (isNew && (!articleLink || !page.serverUpdatedAt)) {
+      setError("Publish this article before copying its link.");
       return;
     }
-    const publicUrl = new URL(`/wiki/page/${encodeURIComponent(page.id)}`, window.location.origin).toString();
+    const publicUrl = new URL(articleLink?.(page.id) ?? `/wiki/page/${encodeURIComponent(page.id)}`, window.location.origin).toString();
+    const linkLabel = articleLink ? "Article link" : "Public wiki link";
     try {
       await navigator.clipboard.writeText(publicUrl);
-      setRecoveryStatus("Public wiki link copied.");
+      setRecoveryStatus(`${linkLabel} copied.`);
     } catch {
-      window.prompt("Copy public wiki link:", publicUrl);
+      window.prompt(`Copy ${linkLabel.toLowerCase()}`, publicUrl);
     }
-  }, [isNew, page.id]);
+  }, [isNew, page.id, page.serverUpdatedAt, articleLink]);
 
   // --- Panel/Section helpers (unified) ---
   const panels = normalizeWikiPanels(page.panels);
@@ -1677,7 +1696,8 @@ function WikiEditorWorkspace() {
 
   // --- Wiki Link Insertion ---
   const handleInsertWikiLink = useCallback((articleId: string, articleTitle: string, displayText: string) => {
-    const linkHtml = `<a href="/interface/inet-page/${articleId}" class="wiki-link" data-article-id="${articleId}" style="color:#6A9AFF;text-decoration:underline;cursor:pointer;" title="${articleTitle}">${displayText}</a>`;
+    const href = articleLink?.(articleId) ?? `/interface/inet-page/${articleId}`;
+    const linkHtml = `<a href="${href}" class="wiki-link" data-article-id="${articleId}" style="color:#6A9AFF;text-decoration:underline;cursor:pointer;" title="${articleTitle}">${displayText}</a>`;
     if (linkInsertTarget === "body") {
       update("body", (page.body || "") + linkHtml);
     } else {
@@ -1687,7 +1707,7 @@ function WikiEditorWorkspace() {
       }
     }
     setShowLinkDialog(false);
-  }, [page.body, panels, linkInsertTarget, update]);
+  }, [page.body, panels, linkInsertTarget, update, articleLink]);
 
   // --- Image Embed Handler ---
   const handleInsertImage = useCallback(() => {
@@ -3918,7 +3938,7 @@ function WikiEditorWorkspace() {
                 return (
                   <button
                     key={articleId}
-                    onClick={() => article && window.open(`/interface/inet-page/${article.id}`, "_blank")}
+                    onClick={() => article && window.open(articleLink?.(article.id) ?? `/interface/inet-page/${article.id}`, "_blank", "noopener")}
                     className="text-left px-2 py-1 rounded-md border hover:opacity-85"
                     style={{ width: linkDisplayMode === "chips" ? "auto" : "100%", color: bodyColor, borderColor: `${palette.border}77`, background: linkDisplayMode === "cards" ? "rgba(255,255,255,0.055)" : "rgba(255,255,255,0.03)" }}
                   >
@@ -4574,7 +4594,7 @@ function WikiEditorWorkspace() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex flex-wrap items-center gap-3">
               <button
-                onClick={() => navigate("/interface/wiki-studio")}
+                onClick={() => navigate(studioPath)}
                 className="text-[11px] hover:opacity-80 flex items-center gap-1"
                 style={S_ACCENT}
               >
@@ -4615,12 +4635,12 @@ function WikiEditorWorkspace() {
               )}
               <button
                 onClick={() => void copyPublicWikiLink()}
-                disabled={isNew}
+                disabled={isNew && (!articleLink || !page.serverUpdatedAt)}
                 className={`${retro.button} px-3 py-1.5 text-[11px] flex items-center gap-1 disabled:opacity-40`}
                 style={S_ACCENT}
-                title={isNew ? "Publish this article before sharing it" : "Copy a public link that does not require login"}
+                title={isNew && !page.serverUpdatedAt ? "Publish this article before sharing it" : articleLink ? "Copy the WP4 article link" : "Copy a public link that does not require login"}
               >
-                <Link2 size={12} /> Public Link
+                <Link2 size={12} /> {articleLink ? "Article Link" : "Public Link"}
               </button>
               <button
                 onClick={handleSave}
@@ -4716,9 +4736,13 @@ function WikiEditorWorkspace() {
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 flex">
+        {palette && !editorPreviewMode && <div className="wp-wiki-editor-panes" role="group" aria-label="Wiki editor panels">
+          {([ ["canvas", "Canvas"], ["library", "Workspace"], ["inspector", "Inspector"] ] as const).map(([pane, label]) =>
+            <button type="button" key={pane} className={`${retro.button} px-3 py-2 text-[11px]`} aria-pressed={compactWorkspacePane === pane} onClick={() => setCompactWorkspacePane(pane)}>{label}</button>)}
+        </div>}
+        <div data-wiki-pane={palette && !editorPreviewMode ? compactWorkspacePane : undefined} className="flex-1 min-h-0 flex">
           {!editorPreviewMode && (
-          <div className="w-[300px] shrink-0 border-r flex flex-col" style={{ borderRightColor: "#15264B", background: "#081129" }}>
+          <div data-wiki-rail="library" className="w-[300px] shrink-0 border-r flex flex-col" style={{ borderRightColor: "#15264B", background: "#081129" }}>
             <div className="border-b px-4 py-3" style={{ borderBottomColor: "#15264B", background: "linear-gradient(180deg, #0D1938 0%, #081129 100%)" }}>
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -5197,8 +5221,8 @@ function WikiEditorWorkspace() {
           </div>
           )}
 
-          <div className="flex-1 min-w-0 flex flex-col" style={{ background: `linear-gradient(180deg, ${darken(bg, 10)} 0%, ${bg} 100%)` }}>
-            <div className="border-b px-5 py-4 flex flex-wrap items-center justify-between gap-3" style={{ borderBottomColor: "#172B52", background: "rgba(7,12,31,0.9)" }}>
+          <div data-wiki-rail="canvas" className="flex-1 min-w-0 flex flex-col" style={{ background: `linear-gradient(180deg, ${darken(bg, 10)} 0%, ${bg} 100%)` }}>
+            <div data-wiki-tools className="border-b px-5 py-4 flex flex-wrap items-center justify-between gap-3" style={{ borderBottomColor: "#172B52", background: "rgba(7,12,31,0.9)" }}>
               <div>
                 <div className="text-[10px] uppercase tracking-[0.22em]" style={{ color: "#7A9ABB", fontWeight: 700 }}>
                   {editorCanvasMode === "edit" ? "Live Article Canvas" : editorCanvasMode === "clean" ? "Clean Canvas Review" : "Player Article Preview"}
@@ -5310,7 +5334,7 @@ function WikiEditorWorkspace() {
             )}
 
             <div ref={canvasViewportRef} className="flex-1 overflow-y-auto px-4 py-5">
-              <div ref={canvasFrameRef} className="mx-auto rounded-lg border shadow-[0_18px_40px_rgba(0,0,0,0.35)]" style={{ width: canvasScaledWidth, background: hdr, borderColor }}>
+              <div ref={canvasFrameRef} data-wiki-content={palette ? "" : undefined} className="mx-auto rounded-lg border shadow-[0_18px_40px_rgba(0,0,0,0.35)]" style={{ width: canvasScaledWidth, background: hdr, borderColor }}>
                 {playerPreviewArticleBlocked ? (
                   <div style={{ width: canvasRenderWidth, transform: `scale(${effectiveCanvasScale})`, transformOrigin: "top center" }}>
                     <div className="px-6 py-8">
@@ -5734,7 +5758,7 @@ function WikiEditorWorkspace() {
           </div>
 
           {!editorPreviewMode && (
-          <div className="w-[360px] shrink-0 border-l flex flex-col" style={{ borderLeftColor: "#15264B", background: "#081129" }}>
+          <div data-wiki-rail="inspector" className="w-[360px] shrink-0 border-l flex flex-col" style={{ borderLeftColor: "#15264B", background: "#081129" }}>
             <div className="border-b px-4 py-3" style={{ borderBottomColor: "#15264B", background: "linear-gradient(180deg, #0D1938 0%, #081129 100%)" }}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

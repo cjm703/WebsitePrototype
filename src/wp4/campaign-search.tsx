@@ -6,6 +6,7 @@ import type { Campaign } from "./model";
 import { sessionLogPath, wikiArticlePath } from "./navigation";
 import { Action, EmptyState, Panel, dateLabel } from "./ui";
 import { SubTabs, type Role } from "./workspace";
+import { wikiVisibility } from "./wiki-access";
 
 const categories = ["Wiki articles", "Sessions", "Map locations", "Shop items"] as const;
 type Category = typeof categories[number];
@@ -16,7 +17,7 @@ const normalize = (text: string) => text.toLocaleLowerCase().normalize("NFD").re
 function resultGroups(campaign: Campaign, { isDM, profileId }: Role): Record<Category, Result[]> {
   const shops = new Map(campaign.shops.map(shop => [shop.id, shop]));
   return {
-    "Wiki articles": campaign.lore.map(entry => ({
+    "Wiki articles": campaign.lore.filter(entry => isDM || wikiVisibility(entry, profileId ?? "") === "visible").map(entry => ({
       id: entry.id, title: entry.title, description: entry.summary || entry.subtitle || entry.body, detail: entry.category,
       href: wikiArticlePath(entry.id),
       keywords: `${entry.body} ${campaign.tags.filter(tag => entry.tagIds?.includes(tag.id)).map(tag => tag.name).join(" ")}`,
@@ -31,6 +32,7 @@ function resultGroups(campaign: Campaign, { isDM, profileId }: Role): Record<Cat
     })),
     "Shop items": campaign.items.flatMap(item => {
       const shop = shops.get(item.shopId);
+      if (item.editor?.duplicatedFrom && !item.stock) return [];
       if (item.shopId && (!shop || !isDM && shopTradingStatus(shop, profileId) === "Closed")) return [];
       return [{
         id: item.id, title: item.name, description: item.description,

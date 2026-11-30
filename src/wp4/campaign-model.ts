@@ -1,8 +1,11 @@
 import type { Campaign, Character, Place } from "./model.ts";
 import { CALENDAR_NAME_MAX_LENGTH, DEFAULT_CALENDAR_NAMES, MONTHS_PER_YEAR, readCalendarDate, type CalendarNames } from "./campaign-calendar.ts";
 
-export type Item = { id: string; name: string; category: string; rarity: string; description: string; price: number; weight: number; stock: number; damage: string; armor: number; shopId: string; effectId?: string; imageId?: string };
-export type Ability = { id: string; name: string; kind: string; cost: string; range: string; description: string; roll?: string; imageId?: string };
+import { validEditorFields, validItemEditorFields, type EditorFields, type ItemEditorFields } from "./editor-model.ts";
+import type { TagField } from "../app/components/types.tsx";
+
+export type Item = { id: string; name: string; category: string; rarity: string; description: string; price: number; weight: number; stock: number; damage: string; armor: number; shopId: string; effectId?: string; imageId?: string; editor?: ItemEditorFields };
+export type Ability = { id: string; name: string; kind: string; cost: string; range: string; description: string; roll?: string; imageId?: string; editor?: EditorFields };
 export type Effect = { id: string; name: string; description: string; duration: string };
 export type Holding = { id: string; characterId: string; itemId: string; quantity: number; equipped: boolean };
 export type Assignment = { id: string; characterId: string; recordId: string; kind: "ability" | "effect"; remainingTurns?: number };
@@ -58,7 +61,7 @@ export type MapSheet = { title: string; imageUrl: string; notes: string; imageId
 export type MapLayer = { id: string; mapId: string; name: string; visibility: "Visible" | "Locked" | "Hidden" };
 export type MapRoute = { id: string; mapId: string; name: string; fromId: string; toId: string };
 export type MapFog = { id: string; mapId: string; name: string; left: number; top: number; right: number; bottom: number };
-export type CampaignTag = { id: string; name: string; description: string };
+export type CampaignTag = { id: string; name: string; description: string; fields?: TagField[] };
 export type CampaignImage = { id: string; name: string; source: string; credit: string };
 export type WorkOrder = { id: string; characterId: string; recipeId: string; name: string; status: "In progress" | "Complete"; date: string };
 export type SalvageRule = { id: string; itemId: string; outputId: string; quantity: number };
@@ -139,8 +142,8 @@ function array(validate: Validator, identified = true): Validator {
   };
 }
 const schemas: Record<keyof CampaignExtras, Validator> = {
-  items: array(object({ name: named, category: text(120), rarity: text(120), description: text(), price: numeric(), weight: numeric(), stock: numeric(0, 1000000, true), damage: text(120), armor: numeric(0, 999, true), shopId: reference, effectId: optional(reference), imageId: optional(reference) })),
-  abilities: array(object({ name: named, kind: text(120), cost: text(120), range: text(120), description: text(), roll: optional(text(40)), imageId: optional(reference) })),
+  items: array(object({ name: named, category: text(120), rarity: text(120), description: text(), price: numeric(), weight: numeric(), stock: numeric(0, 1000000, true), damage: text(120), armor: numeric(0, 999, true), shopId: reference, effectId: optional(reference), imageId: optional(reference), editor: optional(validItemEditorFields) })),
+  abilities: array(object({ name: named, kind: text(120), cost: text(120), range: text(120), description: text(), roll: optional(text(40)), imageId: optional(reference), editor: optional(validEditorFields) })),
   effects: array(object({ name: named, description: text(), duration: text(120) })),
   holdings: array(object({ characterId: reference, itemId: reference, quantity: numeric(1, 1000000, true), equipped: boolean })),
   assignments: array(object({ characterId: reference, recordId: reference, kind: choice("ability", "effect"), remainingTurns: optional(numeric(1, 9999, true)) })),
@@ -196,7 +199,7 @@ const schemas: Record<keyof CampaignExtras, Validator> = {
   mapLayers: array(object({ mapId: reference, name: named, visibility: choice("Visible", "Locked", "Hidden") })),
   mapRoutes: array(object({ mapId: reference, name: named, fromId: reference, toId: reference })),
   mapFog: array(mapFogRegion),
-  tags: array(object({ name: named, description: text() })),
+  tags: array(object({ name: named, description: text(), fields: optional(array(object({ name: named }))) })),
   images: array(object({ name: named, source: imageSource, credit: text(500) })),
   workOrders: array(object({ characterId: reference, recipeId: reference, name: named, status: choice("In progress", "Complete"), date })),
   salvageRules: array(object({ itemId: reference, outputId: reference, quantity: numeric(1, 1000000, true) })),

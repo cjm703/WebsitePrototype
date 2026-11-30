@@ -66,6 +66,7 @@ const inputStyle = { color: "#C0D0F0" } as const;
 
 interface DMTagsSectionProps {
   isVisible?: boolean;
+  editorTagsOnly?: boolean;
   initialItemTags?: TagDefinition[];
   initialCardTags?: TagDefinition[];
   initialInfoTags?: TagDefinition[];
@@ -917,6 +918,7 @@ function buildCardPresentationProfile(tag: RichTagDefinition) {
 
 export function DMTagsSection({
   isVisible = true,
+  editorTagsOnly = false,
   initialItemTags = sharedInitialItemTags,
   initialCardTags = sharedInitialCardTags,
   initialInfoTags = sharedInitialInfoTags,
@@ -1948,7 +1950,7 @@ export function DMTagsSection({
       </div>
 
       <div className="flex gap-2 flex-wrap">
-        {subPages.map((sp) => (
+        {subPages.filter(page => !editorTagsOnly || page.id === "items" || page.id === "cards" || page.id === "wiki").map((sp) => (
           <button
             key={sp.id}
             onClick={() => {

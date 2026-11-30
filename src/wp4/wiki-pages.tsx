@@ -4,7 +4,8 @@ import { BookOpen } from "lucide-react";
 import { WIKI, WIKI_MAIN_PAGE_EDITOR, WIKI_STUDIO, wikiArticlePath, wikiEditPath } from "./navigation";
 import { LORE_CATEGORIES, type Lore } from "./model";
 import { EmptyState, PageActions, Panel, SetupLink, dateLabel, type PageProps } from "./ui";
-import { WikiArticleLayout } from "./wiki-article";
+import { PublishedWikiArticle } from "./wiki-article";
+import { wikiVisibility } from "./wiki-access";
 import { wikiArticleLinks } from "./wiki-blocks";
 import { ConnectionGraph, FilterInput, FilterSelect, IndexButton, SubTabs, Workspace, choicesFrom, matchesSearch, type Role } from "./workspace";
 
@@ -27,7 +28,7 @@ function WikiNav({ shelf = "", params = new URLSearchParams(), news = false }: {
   </nav>;
 }
 
-export function WikiHome({ campaign, isDM }: WikiProps) {
+export function WikiHome({ campaign, isDM, profileId }: WikiProps) {
   const [params, setParams] = useSearchParams();
   const hasFilters = ["category", "tag", "q"].some(key => params.has(key));
   const shelf = shelves.find(value => value === params.get("shelf")) ?? (hasFilters ? "Browse" : "Main Page");
@@ -48,8 +49,9 @@ export function WikiHome({ campaign, isDM }: WikiProps) {
   const categories = shelf === "World Info" ? LORE_CATEGORIES.filter(value => ["Lore", "People", "Factions"].includes(value)) :
     shelf === "Features and Terms" ? LORE_CATEGORIES.filter(value => ["Items", "Rules"].includes(value)) : LORE_CATEGORIES;
   const tagsFor = (entry: Lore) => campaign.tags.filter(row => entry.tagIds?.includes(row.id)).map(row => row.name);
-  const recent = campaign.lore.slice().reverse().sort(byLatest);
-  const base = shelf === "Recent" ? recent : campaign.lore.slice().sort((a, b) => a.title.localeCompare(b.title));
+  const visible = campaign.lore.filter(article => isDM || wikiVisibility(article, profileId ?? "") === "visible");
+  const recent = visible.slice().reverse().sort(byLatest);
+  const base = shelf === "Recent" ? recent : visible.slice().sort((a, b) => a.title.localeCompare(b.title));
   const entries = base.filter(row => categories.includes(row.category) && (!category || row.category === category) &&
     (!tag || row.tagIds?.includes(tag)) && matchesSearch(query, row.title, row.subtitle, row.summary, row.body, ...tagsFor(row)));
   const selectedCategory = categories.find(name => name === category) || "";
@@ -62,13 +64,13 @@ export function WikiHome({ campaign, isDM }: WikiProps) {
       </div>}
     </div>
     <WikiNav shelf={shelf} params={params}/>
-    {mainPage ? <WikiArticleLayout entry={mainPage} campaign={campaign}/> : <div className="wp-wiki-catalog">
+    {mainPage ? <PublishedWikiArticle entry={mainPage} campaign={campaign}/> : <div className="wp-wiki-catalog">
       <div>
         <Panel title="Categories">
           <div className="wp-wiki-category-list" role="group" aria-label="Article categories">
             {[{ value: "", label: "All categories" }, ...categories.map(name => ({ value: name, label: name }))].map(({ value, label }) =>
               <button type="button" key={value} aria-pressed={selectedCategory === value} onClick={() => setFilter("category", value)}>
-                {label}{value && <small>{campaign.lore.filter(row => row.category === value).length}</small>}
+                {label}{value && <small>{visible.filter(row => row.category === value).length}</small>}
               </button>)}
           </div>
         </Panel>
