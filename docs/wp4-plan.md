@@ -90,7 +90,7 @@ On Windows, double-click `Start-WP4.cmd` in the project folder, then open `http:
 
 If a package manager is available, `pnpm dev` (or `npm run dev`) also starts the site. Run `pnpm build` for both applications and `pnpm test:wp4` for WP4 checks.
 
-Vercel serves the WP4 entry at `/wp4` and its nested routes. The existing production project deploys from the repository's `main` branch.
+The dedicated address is [wp4.voltengraad.com](https://wp4.voltengraad.com/). Vercel sends its entry requests to WP4 on that hostname. The main site also serves WP4 at [voltengraad.com/wp4](https://voltengraad.com/wp4/). The production project deploys from the repository's `main` branch.
 ## Foldout Ledger design
 
 The design uses three book leaves with a chapter index, a wide reading page, and a narrow illustrated notes fold. The login page is the entry point. On smaller screens the index becomes a Contents disclosure. On phones the notes fold moves below the reading page. The right Blackthorn border grows with the page and repeats down to the lower paper edge. Its session link sits above the artwork. The heading vine, ribbon, illustration, and ruled areas occupy dedicated layout boxes outside text and control areas. Dialogs, editors, the nested tools, customization, and the remaining campaign pages share the paper and ink treatment.

@@ -37,7 +37,20 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/((?!wp4(?:/|$)|wp4-assets(?:/|$)|assets(?:/|$)|wp4-mark\\.svg$).*)",
+      "has": [{ "type": "host", "value": "wp4.voltengraad.com" }],
+      "destination": "/wp4/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "wp4.voltengraad.com" }],
+      "destination": "/wp4/index.html"
+    },
     {
       "source": "/api/inet-server/:path*",
       "destination": "https://fkfwnkbzgktvhdbybgrw.supabase.co/functions/v1/make-server-8a5950b5/:path*"

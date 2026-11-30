@@ -91,8 +91,21 @@ try {
   assert.match(html, /\/src\/wp4\/main.tsx/); assert.doesNotMatch(html, /src\/main.tsx/);
   const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
   const wp4Route = vercel.rewrites.findIndex(r => r.source === "/wp4/:path*");
-  const fallback = vercel.rewrites.findIndex(r => r.source === "/(.*)");
+  const fallback = vercel.rewrites.findIndex(r => r.source === "/(.*)" && !r.has && r.destination === "/index.html");
   assert(wp4Route >= 0 && wp4Route < fallback);
   assert.equal(vercel.rewrites[wp4Route].destination, "/wp4/index.html");
-  console.log(`WP4 checks passed: empty defaults, independent storage, backups, failure recovery, initiative, and ${visited.size} isolated source modules.`);
+  const wp4Host = rule => rule.has?.some(condition => condition.type === "host" && condition.value === "wp4.voltengraad.com");
+  const subdomainFallback = vercel.rewrites.findIndex(rule => wp4Host(rule) && rule.source === "/(.*)" && rule.destination === "/wp4/index.html");
+  const mainApi = vercel.rewrites.findIndex(rule => rule.source === "/api/inet-server/:path*");
+  assert(subdomainFallback >= 0 && subdomainFallback < mainApi && mainApi < fallback);
+  const subdomainRedirect = vercel.redirects.find(rule => wp4Host(rule));
+  assert.equal(subdomainRedirect?.destination, "/wp4/");
+  const matchesRedirect = new RegExp(`^${subdomainRedirect.source}$`);
+  for (const route of ["/", "/index.html", "/interface/office", "/api/inet-server/health"]) {
+    assert(matchesRedirect.test(route), `Expected a WP4 redirect for ${route}`);
+  }
+  for (const route of ["/wp4", "/wp4/", "/wp4/interface", "/wp4-mark.svg", "/wp4-assets/blackthorn-header.webp", "/assets/wp4-build.js"]) {
+    assert(!matchesRedirect.test(route), `Expected WP4 to serve ${route}`);
+  }
+  console.log(`WP4 checks passed: empty defaults, independent storage, backups, failure recovery, initiative, subdomain routing, and ${visited.size} isolated source modules.`);
 } finally { await vite.close(); }
