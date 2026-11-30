@@ -175,7 +175,7 @@
 }
 .wp-atlas-pin svg { fill: #efdcb0; stroke-width: 2; flex-shrink: 0; }
 .wp-atlas-pin[aria-pressed="true"] svg { fill: #8b462b; stroke: #fff0ce; }
-.wp-atlas-pin > span {
+.wp-atlas-pin > .wp-atlas-pin-label {
   display: block;
   color: #352b20;
   background: #f3e4be;

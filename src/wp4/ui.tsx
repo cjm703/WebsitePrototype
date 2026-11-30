@@ -19,8 +19,8 @@ export function PageActions({children}:{children:ReactNode}) { return <div class
 export function EmptyState({title,children,action,label}:{title:string;children:ReactNode;action?:()=>void;label?:string}) {
   return <section className="wp-panel"><div className="wp-empty"><h3>{title}</h3><p>{children}</p>{action && <Action secondary onClick={action}><Plus size={15}/>{label??"Add record"}</Action>}</div></section>;
 }
-export function Panel({title,children,actions}:{title:string;children:ReactNode;actions?:ReactNode}) {
-  return <section className="wp-panel wp-feature-panel"><div className="wp-feature-panel-head"><h2>{title}</h2>{actions}</div>{children}</section>;
+export function Panel({title,children,actions,className}:{title:string;children:ReactNode;actions?:ReactNode;className?:string}) {
+  return <section className={className ? `wp-panel wp-feature-panel ${className}` : "wp-panel wp-feature-panel"}><div className="wp-feature-panel-head"><h2>{title}</h2>{actions}</div>{children}</section>;
 }
 export function Metric({label,value,detail}:{label:string;value:ReactNode;detail?:string}) {
   return <div className="wp-feature-metric"><span>{label}</span><strong>{value}</strong>{detail&&<small>{detail}</small>}</div>;

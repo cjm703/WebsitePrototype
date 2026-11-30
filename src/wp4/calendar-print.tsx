@@ -3,6 +3,7 @@ import { CALENDAR_WEEKDAYS, calendarDateLabel, type CalendarNames } from "./camp
 import type { CalendarEvent } from "./campaign-model";
 import { MoonPhaseSymbol } from "./moon-icon";
 import { MOON_PHASE_NAMES, type MoonPhaseName } from "./moon-phase";
+import { SloeSprig } from "./ledger-ornaments";
 
 export type CalendarMonthDay = { date:string; day:number; phase:MoonPhaseName; events:CalendarEvent[] };
 
@@ -30,6 +31,7 @@ export function CalendarPrintMonth({month,year,names,days,yearDay}:{
       </td>)}</tr>)}</tbody>
       {yearDay&&<tfoot><tr><td colSpan={CALENDAR_WEEKDAYS.length}>
         <div className="wp-print-year-day">
+          <SloeSprig/>
           <MoonPhaseSymbol name={yearDay.phase} size={20}/>
           <strong>{names.yearDay}</strong>
           {yearDay.events.length>0 && <small>{yearDay.events.length} {yearDay.events.length===1?"event":"events"}</small>}

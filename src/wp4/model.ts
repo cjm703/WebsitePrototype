@@ -1,6 +1,7 @@
 import { newExtras, parseExtras, type CampaignExtras } from "./campaign-model.ts";
 import { validWikiBlocks, validWikiFacts, type WikiBlock, type WikiFact } from "./wiki-blocks.ts";
 import { validWikiWorkspacePage, validEditorLibrary, type EditorDocument, type EditorLibrary } from "./editor-model.ts";
+import { isHeraldicMark, type HeraldicMarkId } from "./heraldry.ts";
 
 export const STORAGE_KEY = "wonderland-project-4:campaign:v1";
 export const ATTRIBUTES = ["STR", "AGI", "CON", "KNOW", "WIS", "WILL"] as const;
@@ -8,6 +9,7 @@ export const PROFILE_SUBTITLE_LIMIT = 160;
 export type Character = {
   id: string; name: string; ancestry: string; calling: string; level: number;
   profileSubtitle?: string;
+  heraldicMark?: HeraldicMarkId;
   hp: number; maxHp: number; armor: number; stats: Record<typeof ATTRIBUTES[number], number>;
   inventory: string; abilities: string; notes: string;
   wounds?: number; maxWounds?: number; tempHp?: number; reduction?: number;
@@ -100,7 +102,7 @@ export function parseCampaign(input: unknown): Campaign {
   if (!object(input) || input.format !== "wp4" || input.version !== 1 || !string(input.name, 120) || !input.name.trim() || !validProfileSubtitle(input.dmProfileSubtitle)) return fail();
   if (input.editorLibrary !== undefined && !validEditorLibrary(input.editorLibrary)) return fail();
   const character = (r: Record<string, any>) => string(r.name, 120) && !!r.name.trim() && string(r.ancestry, 120) && string(r.calling, 120) && integer(r.level, 1, 100) && integer(r.hp, 0, r.maxHp) && integer(r.maxHp, 1, 9999) && integer(r.armor, 0, 999) && object(r.stats) && ATTRIBUTES.every(key => integer(r.stats[key], 0, 99)) && string(r.inventory) && string(r.abilities) && string(r.notes) &&
-    validProfileSubtitle(r.profileSubtitle) &&
+    validProfileSubtitle(r.profileSubtitle) && (r.heraldicMark === undefined || isHeraldicMark(r.heraldicMark)) &&
     (r.maxWounds === undefined || integer(r.maxWounds, 0, 9999)) && (r.wounds === undefined || integer(r.wounds, 0, r.maxWounds ?? 9999)) &&
     (r.tempHp === undefined || integer(r.tempHp, 0, 9999)) && (r.reduction === undefined || integer(r.reduction, 0, 999)) &&
     (r.movement === undefined || string(r.movement, 120)) && (r.maxFatigue === undefined || integer(r.maxFatigue, 0, 9999)) &&

@@ -15,6 +15,8 @@ import { CloudConnection } from "./cloud-connection";
 import { WP4CloudContext } from "./cloud-context";
 import { cloudCampaign, SETTING, type ImportedSetting } from "./cloud-model";
 import { readBrowserBackup } from "./legacy-backup";
+import { heraldicMarks, isHeraldicMark } from "./heraldry";
+import { ChronicleDate } from "./ledger-ornaments";
 
 type Kind = "character" | "session" | "combatant";
 type Editable = Character | Session | Combatant;
@@ -37,7 +39,6 @@ function Field({ label, name, value = "", type = "text", min, max, maxLength, re
   return <label className={`wp-field ${multiline ? "wide" : ""}`}><span>{label}</span>{multiline ? <textarea name={name} defaultValue={value} maxLength={50000} rows={5}/> : <input name={name} type={type} defaultValue={value} required={required} min={min} max={max} maxLength={maxLength ?? (name === "title" ? 160 : name === "reward" ? 500 : 120)} pattern={required && type === "text" ? ".*\\S.*" : undefined}/>}</label>;
 }
 function today() { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; }
-function displayDate(value: string) { return new Date(`${value}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); }
 
 function RecordEditor({ editor, save, remove, close }: { editor: Editor; save: (record: Editable) => void; remove: () => void; close: () => void }) {
   const { kind } = editor;
@@ -49,8 +50,9 @@ function RecordEditor({ editor, save, remove, close }: { editor: Editor; save: (
     const text = (key: string) => String(data.get(key) ?? "").trim();
     const num = (key: string) => Number(data.get(key));
     const base = { id: record.id || id() };
+    const mark = data.get("heraldicMark");
     let next: Editable;
-    if (kind === "character") next = { ...record, ...base, name: text("name"), profileSubtitle: text("profileSubtitle") || undefined, ancestry: text("ancestry"), calling: text("calling"), level: num("level"), hp: Math.min(num("hp"), num("maxHp")), maxHp: num("maxHp"), armor: num("armor"), movement: text("movement"), fatigue: Math.min(num("fatigue"), num("maxFatigue")), maxFatigue: num("maxFatigue"),
+    if (kind === "character") next = { ...record, ...base, name: text("name"), profileSubtitle: text("profileSubtitle") || undefined, heraldicMark: isHeraldicMark(mark) ? mark : undefined, ancestry: text("ancestry"), calling: text("calling"), level: num("level"), hp: Math.min(num("hp"), num("maxHp")), maxHp: num("maxHp"), armor: num("armor"), movement: text("movement"), fatigue: Math.min(num("fatigue"), num("maxFatigue")), maxFatigue: num("maxFatigue"),
       stats: Object.fromEntries(ATTRIBUTES.map(key => [key, num(key)])) as Character["stats"], inventory: text("inventory"), abilities: text("abilities"), notes: text("notes") };
     else if (kind === "session") next = { ...base, title: text("title"), body: text("body"), date: text("date") };
     else next = { ...record, ...base, name: text("name"), initiative: num("initiative"), hp: Math.min(num("hp"), num("maxHp")), maxHp: num("maxHp") };
@@ -60,6 +62,9 @@ function RecordEditor({ editor, save, remove, close }: { editor: Editor; save: (
     {["character", "combatant"].includes(kind) ? <Field label="Name" name="name" value={record.name} required/> : <Field label="Title" name="title" value={record.title} required/>}
     {kind === "character" && <>
       <Field label="Login subtitle" name="profileSubtitle" value={record.profileSubtitle} maxLength={PROFILE_SUBTITLE_LIMIT}/>
+      <label className="wp-field"><span>Heraldic mark</span><select name="heraldicMark" aria-label="Heraldic mark" defaultValue={record.heraldicMark || ""}>
+        <option value="">None</option>{heraldicMarks.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select></label>
       <Field label="Ancestry" name="ancestry" value={record.ancestry}/><Field label="Calling" name="calling" value={record.calling}/>
       <Field label="Level" name="level" type="number" min={1} max={100} value={record.level} required/>
       <Field label="Current HP" name="hp" type="number" min={0} max={9999} value={record.hp} required/>
@@ -83,17 +88,17 @@ function Sessions({ campaign, edit }: { campaign: Campaign; edit: (kind: Kind, r
     const session = campaign.sessions.find(row => row.id === sessionId);
     return <>
       <Link className="wp-inline-link wp-session-back" to={SESSION_LOG}>All sessions</Link>
-      {session ? <article className="wp-panel wp-feature-panel">
+      {session ? <article className="wp-panel wp-feature-panel wp-session-leaf">
         <div className="wp-feature-panel-head"><h2>{session.title}</h2><Button secondary onClick={() => edit("session", session)}>Edit session</Button></div>
-        <p className="wp-help">{displayDate(session.date)}</p>
+        <ChronicleDate date={session.date}/>
         <p className="wp-preserve-text">{session.body || "No notes added."}</p>
       </article> : <section className="wp-panel"><Empty icon={Feather} title="Session not found">This session is missing from the log.</Empty></section>}
     </>;
   }
-  return campaign.sessions.length ? <div className="wp-timeline">{[...campaign.sessions].sort((a, b) => b.date.localeCompare(a.date)).map((session, index) => (
+  return campaign.sessions.length ? <div className="wp-timeline wp-chronicle-list">{[...campaign.sessions].sort((a, b) => b.date.localeCompare(a.date)).map(session => (
     <Link className="wp-session wp-record-button" key={session.id} to={sessionLogPath(session.id)}>
-      <div className="wp-session-index">{String(campaign.sessions.length - index).padStart(2, "0")}</div>
-      <div><span className="wp-eyebrow">{displayDate(session.date)}</span><h2>{session.title}</h2><p className="wp-session-body">{session.body || "No notes added."}</p><span className="wp-inline-link">Read session <ArrowRight size={14}/></span></div>
+      <ChronicleDate date={session.date}/>
+      <div><h2>{session.title}</h2><p className="wp-session-body">{session.body || "No notes added."}</p><span className="wp-inline-link">Read session <ArrowRight size={14}/></span></div>
     </Link>
   ))}</div> : <section className="wp-panel"><Empty icon={Feather} title="No sessions yet" action={() => edit("session")} label="Record your first session">Record session dates and notes.</Empty></section>;
 }
@@ -255,7 +260,8 @@ export function WonderlandApp({ providedConnection }: { providedConnection?: Clo
       };
     });setEditor(null);
   };
-  const profileName = isDM ? "DM" : cloud?.campaign.characters.find(character => character.id === profileId)?.name || "Campaign";
+  const signedInCharacter = cloud?.campaign.characters.find(character => character.id === profileId);
+  const profileName = isDM ? "DM" : signedInCharacter?.name || "Campaign";
   const actions:Record<string,{kind:Kind;label:string}>={
     "/interface/session-log":{kind:"session",label:"Record session"},
   };
@@ -266,7 +272,7 @@ export function WonderlandApp({ providedConnection }: { providedConnection?: Clo
   if(path!==location.pathname.replace(/\/$/,"") && !(path==="/"&&location.pathname==="/"))return <Navigate replace to={path+location.search}/>;
   if (!isLogin && state.phase === "signed-out") return <Navigate replace to="/" state={{ from: path + location.search }}/>;
   if (isLogin || !cloud) return <LoginPage appearance={appearance} statusError={state.error} canSignIn={state.phase === "signed-out"}
-    profile={cloud ? { name: profileName, subtitle: profileSubtitle(cloud.campaign, profileId), isDM } : undefined} onSignIn={login}
+    profile={cloud ? { name: profileName, subtitle: profileSubtitle(cloud.campaign, profileId), isDM, heraldicMark: signedInCharacter?.heraldicMark } : undefined} onSignIn={login}
     onContinue={() => openCampaign(profileId)} onSwitch={logout} onRetry={() => { void connection.refresh(); }} onToggleMode={toggleMode}/>;
   const campaign = cloud.campaign;
   const denied=!isDM&&isDMPath(path);

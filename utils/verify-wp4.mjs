@@ -42,12 +42,14 @@ try {
 
   const populated = model.newCampaign();
   const character = model.newCharacter(); character.name = "Test knight";
+  character.heraldicMark = "blossom";
   populated.characters.push(character);
   populated.quests.push({ id: "q1", title: "Test quest", body: "Find the gate", reward: "10 gold", status: "Active" });
   populated.lore.push({ id: "l1", title: "Test lore", body: "A new world", category: "Lore" });
   populated.places.push({ id: "p1", name: "Test keep", kind: "Fortress", notes: "", x: 50, y: 60 });
   populated.sessions.push({ id: "s1", title: "Test session", date: "2026-11-28", body: "We set out" });
   assert.deepEqual(model.parseCampaign(JSON.parse(JSON.stringify(populated))), populated);
+  assert.throws(() => model.parseCampaign({ ...populated, characters: [{ ...character, heraldicMark: "unknown" }] }), /valid WP4/);
   values.set(model.STORAGE_KEY, JSON.stringify(populated));
   values.set(`wonderland-project-4:appearance:v1:${character.id}`, JSON.stringify({ mode: "dark" }));
   values.set(`wonderland-project-4:commerce-cart:v1:${character.id}`, JSON.stringify([{ shopId: "", itemId: "item", quantity: 1 }]));

@@ -43,9 +43,9 @@ export function AppearanceSettings({ appearance, change, profileName, profileLin
     </div>
     <h2>Colors</h2><p>These settings apply to {appearance.mode} mode.</p>
     <div className="wp-mode-colors">{(Object.keys(labels) as (keyof ModeColors)[]).map(key => <label className="wp-color-field" key={key}>
-      <span>{labels[key]}</span><input type="color" value={colors[key]} onChange={event => change({
+      <span>{labels[key]}</span><span className="wp-ink-swatch"><input type="color" aria-label={labels[key]} value={colors[key]} onChange={event => change({
         ...appearance, [appearance.mode]: { ...colors, [key]: event.target.value },
-      })}/><span>{colors[key].toUpperCase()}</span>
+      })}/></span><span>{colors[key].toUpperCase()}</span>
     </label>)}</div>
     <Action secondary onClick={() => change({ ...appearance, [appearance.mode]: { ...DEFAULT_COLORS[appearance.mode] } })}>Reset {appearance.mode} colors</Action>
     <p className="wp-help">Display settings follow this profile across devices.</p>

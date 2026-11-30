@@ -71,7 +71,7 @@ function Scene({ campaign, update, isDM, actor, advanceTurn }: PageProps & Role 
   const [editing, setEditing] = useState(false);
   const [clearing, setClearing] = useState(false);
   const { encounter, battle } = campaign;
-  return <Panel title={battle.title || "Current scene"} actions={isDM && <div className="wp-compact-actions">
+  return <Panel className={actor ? "wp-combat-current" : undefined} title={battle.title || "Current scene"} actions={isDM && <div className="wp-compact-actions">
     <Action secondary onClick={() => setEditing(true)}>Edit scene</Action>
     <Action disabled={!encounter.combatants.length} onClick={advanceTurn}>{actor ? "Next turn" : "Begin encounter"}</Action>
   </div>}>

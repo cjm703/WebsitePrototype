@@ -76,12 +76,12 @@ export function WikiBlockContent({ block, campaign, editing = false, preview = f
   }
 }
 
-export function ArticleHeading({ entry, campaign }: { entry: Lore; campaign: Campaign }) {
+function ArticleHeading({ entry, campaign, titleInitial }: { entry: Lore; campaign: Campaign; titleInitial: boolean }) {
   const title = entry.title || "Untitled article";
   const initial = title.match(/[\p{L}\p{N}]/u)?.[0].toLocaleUpperCase();
   return <header className="wp-wiki-article-heading">
     <div className="wp-wiki-title-line">
-      {initial && <span className="wp-illuminated-initial" aria-hidden="true"><span>{initial}</span></span>}
+      {titleInitial && initial && <span className="wp-illuminated-initial" aria-hidden="true"><span>{initial}</span></span>}
       <div><h2>{title}</h2>
         {entry.subtitle && <p className="wp-wiki-subtitle">{entry.subtitle}</p>}</div>
     </div>
@@ -92,6 +92,7 @@ export function ArticleHeading({ entry, campaign }: { entry: Lore; campaign: Cam
 
 export function WikiArticleLayout({ entry, campaign, preview = false }: { entry: Lore; campaign: Campaign; preview?: boolean }) {
   const blocks = articleBlocks(entry);
+  const opening = blocks.find(block => block.type === "text" && block.text.split(/\r?\n/).some(line => line.trim() && !/^\s*[-*]\s+/.test(line)));
   const headings = blocks.filter(block => block.type === "heading" && block.title.trim());
   const tags = campaign.tags.filter(row => entry.tagIds?.includes(row.id));
   const links = wikiArticleLinks(entry);
@@ -99,8 +100,9 @@ export function WikiArticleLayout({ entry, campaign, preview = false }: { entry:
   const places = campaign.places.filter(row => !row.mapId && row.loreId === entry.id && !concealedOnMap(campaign, row));
   return <div className="wp-wiki-read-grid">
     <article className="wp-panel wp-wiki-document">
-      <ArticleHeading entry={entry} campaign={campaign}/>
-      {blocks.length ? <div className="wp-wiki-content-grid">{blocks.map(block => <section className="wp-wiki-block-view" data-span={block.width || "full"} data-tone={block.tone} key={block.id}>
+      <ArticleHeading entry={entry} campaign={campaign} titleInitial={!opening}/>
+      {blocks.length ? <div className="wp-wiki-content-grid">{blocks.map(block => <section className="wp-wiki-block-view" data-span={block.width || "full"} data-tone={block.tone}
+        data-wp4-initial={block === opening ? "" : undefined} key={block.id}>
         <WikiBlockContent block={block} campaign={campaign} preview={preview}/>
       </section>)}</div> : <p className="wp-help">This article is empty.</p>}
     </article>

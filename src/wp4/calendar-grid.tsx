@@ -5,6 +5,7 @@ import { calendarDate, calendarDateLabel, calendarKey, calendarMonth, CALENDAR_W
 import { CalendarPrintMonth, type CalendarMonthDay } from "./calendar-print";
 import { MOON_PHASE_NAMES, moonPhase, nextMoonDates } from "./moon-phase";
 import { MoonMedallion, MoonPhaseSymbol } from "./moon-icon";
+import { SloeSprig } from "./ledger-ornaments";
 
 export function CalendarGrid({campaign,value,onChange,compact=false,editNames}:{
   campaign:Campaign;
@@ -77,7 +78,7 @@ export function CalendarGrid({campaign,value,onChange,compact=false,editNames}:{
     {yearDay&&<button className={`wp-calendar-year-day ${selected===yearDay.date?"selected":""} ${current===yearDay.date?"campaign-date":""}`}
       aria-label={`${calendarDateLabel(yearDay.date,calendarNames)}, ${yearDay.events.length} ${yearDay.events.length===1?"event":"events"}, ${yearDay.phase}`}
       aria-pressed={selected===yearDay.date} onClick={()=>onChange(yearDay.date)}>
-      <span className="wp-year-day-moon"><MoonPhaseSymbol name={yearDay.phase}/><strong>{calendarNames.yearDay}</strong></span>
+      <span className="wp-year-day-moon"><SloeSprig/><MoonPhaseSymbol name={yearDay.phase}/><strong>{calendarNames.yearDay}</strong></span>
       <span>The extra day at the end of the year{yearDay.events.length>0?` · ${yearDay.events.length} ${yearDay.events.length===1?"event":"events"}`:""}</span>
     </button>}
     <p className="wp-calendar-rule">{MONTHS_PER_YEAR} months · {DAYS_PER_MONTH} days each · {calendarNames.yearDay} at year end</p>

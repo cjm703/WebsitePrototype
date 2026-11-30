@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from "react";
+import { Coins, Undo2 } from "lucide-react";
 import { receiptAdjustmentModes, type PurchaseReceipt, type ReceiptAdjustmentMode, type ReceiptLine } from "./campaign-model";
 import { receiptAdjustmentLimit, receiptCredit, receiptLineStatus, summarizeReceipt } from "./receipt-adjustments";
 import { id, type Campaign } from "./model";
@@ -8,8 +9,8 @@ import { Action, ModalFrame, Panel, dateLabel, gold } from "./ui";
 export function ReceiptStamps({ summary }: { summary: ReturnType<typeof summarizeReceipt> }) {
   if (!summary.refundStatus && !summary.hasReturns) return null;
   return <ul className="wp-receipt-stamps" aria-label="Receipt status">
-    {summary.refundStatus && <li className="wp-receipt-stamp" data-ink="refund">{summary.refundStatus}</li>}
-    {summary.hasReturns && <li className="wp-receipt-stamp" data-ink="return">Items returned</li>}
+    {summary.refundStatus && <li className="wp-receipt-stamp" data-ink="refund"><span aria-hidden="true"><Coins size={13}/></span>{summary.refundStatus}</li>}
+    {summary.hasReturns && <li className="wp-receipt-stamp" data-ink="return"><span aria-hidden="true"><Undo2 size={13}/></span>Items returned</li>}
   </ul>;
 }
 
@@ -21,7 +22,7 @@ export function ReceiptDetail({ receipt, campaign, isDM, showPayments, back, bac
   const summary = summarizeReceipt(receipt, history);
   const entries = showPayments ? campaign.ledger.filter(row => row.receiptId === receipt.id && (row.characterId || "") === receipt.accountId) : [];
   return <>
-    <Panel title="Checkout receipt" actions={<Action secondary onClick={back}>{backLabel}</Action>}>
+    <Panel title="Checkout receipt" className="wp-receipt-leaf" actions={<Action secondary onClick={back}>{backLabel}</Action>}>
       <div className="wp-receipt-mark-line">
         <time className="wp-help" dateTime={receipt.purchasedAt}>{new Date(receipt.purchasedAt).toLocaleString()}</time>
         <ReceiptStamps summary={summary}/>

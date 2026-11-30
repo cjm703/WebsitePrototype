@@ -1,7 +1,7 @@
 WONDERLAND PROJECT 4 — FOLDOUT LEDGER ASSETS
 Verified: 2026-11-28
 
-BLACKTHORN BORDERS, BROWSER TAB ICON, MOON RING, AND WIKI INITIAL FRAMES
+BLACKTHORN BORDERS, LOGIN BOOKPLATE, BROWSER TAB ICON, MOON RING, AND WIKI INITIAL FRAMES
 Blackthorn Wallpaper, designed by John Henry Dearle for Morris & Co. in
 1892 and printed later by Sanderson.
 Museum of New Zealand Te Papa Tongarewa, Walter C Cook Decorative Art
@@ -20,7 +20,8 @@ WP4 blends four parts of the print into the header and six into each side
 border, softens the colors, and removes the dark backing. The small-screen
 band rotates the contents strip. The moon ring is a circular crop with
 feathered edges. The wiki initial frames use the header strip. The browser
-tab icon uses a square blossom crop from the contents strip.
+tab icon uses a square blossom crop from the contents strip. The login
+bookplate reuses the header strip and the blossom crop.
 Adaptations and checksums: /wp4-assets/artwork.json
 Rebuild with Node and Sharp: utils/create-wp4-blackthorn-tiles.mjs
 

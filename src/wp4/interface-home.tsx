@@ -6,6 +6,7 @@ import type { Campaign } from "./model";
 import { dateLabel } from "./ui";
 import { calendarDateLabel, calendarKey, FIRST_CALENDAR_DATE } from "./campaign-calendar";
 import { CalendarGrid } from "./calendar-grid";
+import { ChronicleDate } from "./ledger-ornaments";
 
 export function InterfaceHome({campaign,profileName,isDM,onLogout,onSettings}:{campaign:Campaign;profileName:string;isDM:boolean;onLogout:()=>void;onSettings:()=>void}) {
   const[query,setQuery]=useState("");const navigate=useNavigate();
@@ -16,8 +17,10 @@ export function InterfaceHome({campaign,profileName,isDM,onLogout,onSettings}:{c
   const sessions=[...campaign.sessions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
   return <div className="wp-foldout-home-records">
     <form className="wp-interface-search" onSubmit={search}><Search size={19}/><input type="search" aria-label="Search the campaign" placeholder="Search the campaign" maxLength={200} value={query} onChange={event=>setQuery(event.target.value)}/><button type="submit" className="wp-button">Search</button></form>
-    <section className="wp-foldout-home-record" aria-labelledby="wp-home-news"><h2 id="wp-home-news">News</h2>{news.length?news.map(notice=><Link className="wp-interface-notice" key={notice.id} to="/interface/inet-news"><strong>{notice.title}</strong>{notice.date&&<small>{dateLabel(notice.date)}</small>}<span>{notice.body}</span></Link>):<p>No news yet.</p>}<Link className="wp-inline-link" to="/interface/inet-news">View news<ArrowRight size={14}/></Link></section>
-    <section className="wp-foldout-home-record" aria-labelledby="wp-home-sessions"><h2 id="wp-home-sessions">Session Log</h2>{sessions.length?sessions.map(session=><Link className="wp-interface-notice" key={session.id} to={sessionLogPath(session.id)}><strong>{session.title}</strong><small>{dateLabel(session.date)}</small>{session.body&&<span>{session.body}</span>}</Link>):<p>No sessions recorded yet.</p>}<Link className="wp-inline-link" to={SESSION_LOG}>Open session log<ArrowRight size={14}/></Link></section>
+    <section className="wp-foldout-home-record wp-notice-sheet" aria-labelledby="wp-home-news"><h2 id="wp-home-news">News</h2>{news.length?news.map(notice=><Link className="wp-interface-notice" key={notice.id} to="/interface/inet-news"><strong>{notice.title}</strong>{notice.date&&<small>{dateLabel(notice.date)}</small>}<span>{notice.body}</span></Link>):<p>No news yet.</p>}<Link className="wp-inline-link" to="/interface/inet-news">View news<ArrowRight size={14}/></Link></section>
+    <section className="wp-foldout-home-record" aria-labelledby="wp-home-sessions"><h2 id="wp-home-sessions">Session Log</h2>{sessions.length?sessions.map(session=><Link className="wp-interface-notice wp-chronicle-entry" key={session.id} to={sessionLogPath(session.id)}>
+      <ChronicleDate date={session.date}/><div><strong>{session.title}</strong>{session.body&&<span>{session.body}</span>}</div>
+    </Link>):<p>No sessions recorded yet.</p>}<Link className="wp-inline-link" to={SESSION_LOG}>Open session log<ArrowRight size={14}/></Link></section>
     <section className="wp-foldout-home-record wp-home-calendar" aria-labelledby="wp-home-calendar"><h2 id="wp-home-calendar">Calendar</h2>
       <CalendarGrid campaign={campaign} value={selectedDate} onChange={setSelectedDate} compact/>
       <div className="wp-home-calendar-events" aria-live="polite">

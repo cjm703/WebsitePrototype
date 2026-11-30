@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowDown, ArrowUp, Pin } from "lucide-react";
 import { putRecord, type Clue, type ClueConnection, type Investigation } from "./campaign-model";
@@ -81,7 +81,7 @@ function CaseBoard({ campaign, update, record }: PageProps & { record: Investiga
     setShowPinned(false);
   };
   const evidence = current && <>
-    <Panel title={current.title} actions={<Action secondary onClick={() => setClueEditor(current)}>Edit evidence</Action>}>
+    <Panel className="wp-evidence-slip" title={current.title} actions={<Action secondary onClick={() => setClueEditor(current)}>Edit evidence</Action>}>
       <p className="wp-help">{[current.type, current.source, current.pinned && "Pinned"].filter(Boolean).join(" · ")}</p>
       <p className="wp-preserve-text">{current.notes || "No notes entered."}</p>
       {linkedPage && <SetupLink to={`/interface/inet-page/${encodeURIComponent(linkedPage.id)}`}>{linkedPage.title}</SetupLink>}
@@ -95,7 +95,7 @@ function CaseBoard({ campaign, update, record }: PageProps & { record: Investiga
       <ConnectionGraph title={current.title} nodes={related.flatMap(link => {
         const other = record.clues.find(row => row.id === (link.fromId === current.id ? link.toId : link.fromId));
         return other ? [{ id: other.id, title: other.title, label: link.label || "Related evidence" }] : [];
-      })} select={select}/>
+      })} select={select} thread/>
       {!!related.length && <ul className="wp-workspace-card-list">{related.map(link => <li key={link.id}>
         <button type="button" className="wp-text-button" onClick={() => setLinkEditor(link)}>Edit link · {link.label || "Related evidence"}</button>
       </li>)}</ul>}
@@ -116,13 +116,7 @@ function CaseBoard({ campaign, update, record }: PageProps & { record: Investiga
         <Action secondary aria-label="Zoom board in" disabled={zoom >= 1.5} onClick={() => setZoom(value => value + .25)}>+</Action>
         <Action secondary onClick={() => setZoom(1)}>Reset</Action>
       </div>}>
-        {clues.length ? <div className="wp-evidence-board"><div className="wp-evidence-grid" style={{ zoom }}>
-          {clues.map(row => <button className="wp-case-clue wp-panel wp-record-button" type="button" key={row.id}
-            aria-pressed={current?.id === row.id} onClick={() => setSelected(row.id)}>
-            <span className="wp-help">{row.type || "Evidence"}{row.pinned && " · Pinned"}</span>
-            <h3>{row.title}</h3><p className="wp-excerpt">{row.notes}</p>
-          </button>)}
-        </div></div> : <p className="wp-help">No evidence to show.</p>}
+        {clues.length ? <EvidenceNotes clues={clues} links={links} selected={current?.id} zoom={zoom} onSelect={setSelected}/> : <p className="wp-help">No evidence to show.</p>}
       </Panel>}
       {evidence || <EmptyState title={record.clues.length ? "No matching evidence" : "No evidence yet"}>{record.clues.length ? "Try a different search or pin filter." : "Add evidence to start building the case."}</EmptyState>}
     </Workspace>
@@ -162,4 +156,45 @@ function CaseBoard({ campaign, update, record }: PageProps & { record: Investiga
         return { ...row, connections: putRecord(row.connections ?? [], link) };
       })} remove={linkEditor === "new" ? undefined : () => change(row => ({ ...row, connections: (row.connections ?? []).filter(link => link.id !== linkEditor.id) }))}/>}
   </>;
+}
+
+function EvidenceNotes({ clues, links, selected, zoom, onSelect }: {
+  clues: Clue[]; links: ClueConnection[]; selected?: string; zoom: number; onSelect: (id: string) => void;
+}) {
+  const board = useRef<HTMLDivElement>(null);
+  const [threads, setThreads] = useState<{ id: string; left: number; top: number; length: number; angle: number }[]>([]);
+
+  useLayoutEffect(() => {
+    const surface = board.current;
+    if (!surface) return;
+    const cards = Array.from(surface.querySelectorAll<HTMLButtonElement>("[data-clue-id]"));
+    const measure = () => {
+      const points = new Map(cards.map(card => [card.dataset.clueId, {
+        x: card.offsetLeft + card.offsetWidth / 2, y: card.offsetTop,
+      }]));
+      setThreads(links.flatMap(link => {
+        const from = points.get(link.fromId);
+        const to = points.get(link.toId);
+        if (!from || !to) return [];
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        return [{ id: link.id, left: from.x, top: from.y, length: Math.hypot(dx, dy), angle: Math.atan2(dy, dx) }];
+      }));
+    };
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(surface);
+    cards.forEach(card => resize.observe(card));
+    return () => resize.disconnect();
+  }, [clues, links, zoom]);
+
+  return <div className="wp-evidence-board"><div className="wp-evidence-grid" style={{ zoom }} ref={board}>
+    <div className="wp-evidence-threads" aria-hidden="true">{threads.map(({ id, left, top, length, angle }) =>
+      <span key={id} style={{ left, top, width: length, transform: `rotate(${angle}rad)` }}/>)}</div>
+    {clues.map(row => <button className="wp-case-clue wp-evidence-slip wp-panel wp-record-button" type="button" key={row.id}
+      data-clue-id={row.id} aria-pressed={selected === row.id} onClick={() => onSelect(row.id)}>
+      <span className="wp-help">{row.type || "Evidence"}{row.pinned && " · Pinned"}</span>
+      <h3>{row.title}</h3><p className="wp-excerpt">{row.notes}</p>
+    </button>)}
+  </div></div>;
 }

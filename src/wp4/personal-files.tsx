@@ -191,11 +191,11 @@ function Cards({ campaign, update, character, isDM, list = "cards" }: CharacterP
     <Workspace sidebar={<Panel title={list === "magic" ? "Magic Lists" : list === "levels" ? "Level Abilities" : "Character cards"}>
       <FilterInput label="Search cards" value={search} onChange={setSearch}/>
       <FilterSelect label="List" value={type} onChange={setType} options={[{ value: "", label: "All lists" }, ...types.map(value => ({ value, label: value }))]}/>
-      <div className="wp-index-list">{filtered.map(({ record, placement, ...row }, index) => <IndexButton key={`${record.id}-${placement}-${index}`} selected={current?.record.id === record.id} onClick={() => setSelection(record.id)} note={"note" in row ? String(row.note) : placement}>{record.name}</IndexButton>)}</div>
+      <div className="wp-index-list wp-card-folios">{filtered.map(({ record, placement, ...row }, index) => <IndexButton key={`${record.id}-${placement}-${index}`} selected={current?.record.id === record.id} onClick={() => setSelection(record.id)} note={"note" in row ? String(row.note) : placement}>{record.name}</IndexButton>)}</div>
       {isDM && list === "cards" && <Action disabled={!unassigned.length} onClick={() => setAdding(true)}>Assign card</Action>}
       {isDM && <SetupLink to="/interface/dm-area/cards">Manage cards</SetupLink>}
     </Panel>}>
-      {current ? <Panel title={current.record.name} actions={isDM && list === "cards" && current.assignment && <Action secondary onClick={() => update(state => ({
+      {current ? <Panel className="wp-card-folio" title={current.record.name} actions={isDM && list === "cards" && current.assignment && <Action secondary onClick={() => update(state => ({
         ...state, assignments: state.assignments.filter(row => row.id !== current.assignment?.id),
       }))}>Unassign card</Action>}>
         {image && <><img className="wp-workspace-thumbnail" src={image.source} alt={image.name}/>{image.credit && <p className="wp-help">{image.credit}</p>}</>}
@@ -255,13 +255,13 @@ function Inventory({ campaign, update, character, isDM, equippedOnly = false }: 
     <Workspace sidebar={<Panel title={equippedOnly ? "Equipped" : "Full Inventory"}>
       <FilterInput label="Search inventory" value={query} onChange={setQuery}/>
       <FilterSelect label="Category" value={category} onChange={setCategory} options={[{ value: "", label: "All categories" }, ...categories.map(value => ({ value, label: value }))]}/>
-      <div className="wp-index-list">{filtered.map(({ item, holding }) => <IndexButton key={holding.id} selected={current?.holding.id === holding.id} onClick={() => setSelection(holding.id)} note={`× ${holding.quantity}${holding.equipped ? " · Equipped" : ""}`}>{item.name}</IndexButton>)}</div>
+      <div className="wp-index-list wp-inventory-lines">{filtered.map(({ item, holding }) => <IndexButton key={holding.id} selected={current?.holding.id === holding.id} onClick={() => setSelection(holding.id)} note={`× ${holding.quantity}${holding.equipped ? " · Equipped" : ""}`}>{item.name}</IndexButton>)}</div>
       <p className="wp-help">Carried weight {weight.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
       {!equippedOnly && <div className="wp-compact-actions">{isDM && <Action disabled={!campaign.items.length} onClick={() => setAssigning(true)}>Assign item</Action>}<SetupLink to="/interface/commerce">Visit shops</SetupLink></div>}
     </Panel>}>
       {current ? <Panel title={current.item.name}>
         {image && <><img className="wp-workspace-thumbnail" src={image.source} alt={image.name}/>{image.credit && <p className="wp-help">{image.credit}</p>}</>}
-        <dl className="wp-workspace-details">
+        <dl className="wp-workspace-details wp-inventory-details">
           <dt>Quantity</dt><dd>{current.holding.quantity}</dd>
           <dt>Weight each</dt><dd>{current.item.weight}</dd>
           {current.item.category && <><dt>Category</dt><dd>{current.item.category}</dd></>}

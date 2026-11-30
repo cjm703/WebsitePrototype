@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from "react";
-import { ChevronDown, Crosshair, Grid3X3, Layers, MapPin, Minus, Pencil, Plus, Route as RouteIcon } from "lucide-react";
+import { Castle, ChevronDown, Crosshair, Grid3X3, House, Layers, MapPin, Minus, Mountain, Pencil, Plus, Route as RouteIcon, Tent, Trees, Waves } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { concealedOnMap, putRecord, webAssetUrl, type MapFog, type MapLayer, type MapRoute } from "./campaign-model";
 import { id, type Place } from "./model";
@@ -10,6 +10,19 @@ type Point = { x: number; y: number };
 type MapProps = PageProps & Role;
 type PlaceDraft = { record?: Place; point?: Point };
 const origin = { x: 0, y: 0 };
+const placeSymbols = [
+  [/\b(castles?|forts?|fortress|keeps?|citadel|stronghold)\b/i, Castle],
+  [/\b(camps?|campgrounds?|encampment|campsite)\b/i, Tent],
+  [/\b(towns?|cities|city|villages?|hamlet|settlement|inn)\b/i, House],
+  [/\b(woods?|forests?|grove)\b/i, Trees],
+  [/\b(mountains?|peaks?|pass|cliff)\b/i, Mountain],
+  [/\b(ports?|harbou?r|rivers?|lake|bay|shore)\b/i, Waves],
+] as const;
+
+function PlaceInkMark({ kind }: { kind: string }) {
+  const Symbol = placeSymbols.find(([pattern]) => pattern.test(kind))?.[1] ?? MapPin;
+  return <span className="wp-atlas-pin-mark" aria-hidden="true"><Symbol size={17} strokeWidth={1.6}/></span>;
+}
 const steps = [{ label: "left", x: 100, y: 0 }, { label: "up", x: 0, y: 100 }, { label: "down", x: 0, y: -100 }, { label: "right", x: -100, y: 0 }];
 const mapPercent = (value: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, value)) * 100) / 100;
 const placeFields: FormField[] = [
@@ -114,7 +127,7 @@ function MapWorkspace({ campaign, update, isDM, locationId }: MapProps & { locat
     <section className="wp-map-console" aria-label="Campaign map workspace">
       <header className="wp-map-console-toolbar">
         <div className="wp-map-title">
-          <span className="wp-compass-rose" aria-hidden="true"><span>N</span></span>
+          <span className="wp-compass-rose wp-map-compass" aria-hidden="true"><span>N</span></span>
           <h2>{map.title || "Campaign map"}</h2>
         </div>
         <div className="wp-map-options" role="group" aria-label="Map overlays">
@@ -153,7 +166,7 @@ function MapWorkspace({ campaign, update, isDM, locationId }: MapProps & { locat
                 style={{ left: `${row.left}%`, top: `${row.top}%`, width: `${row.right - row.left}%`, height: `${row.bottom - row.top}%` }}/>)}
               {visible.map(row => <button type="button" key={row.id} className="wp-atlas-pin" aria-pressed={row.id === place?.id}
                 aria-label={`Open location: ${row.name}`} style={{ left: `${row.x}%`, top: `${row.y}%` }} onClick={() => openLocation(row)}>
-                <MapPin size={25} aria-hidden="true"/>{labels && <span>{row.name}</span>}
+                <PlaceInkMark kind={row.kind}/>{labels && <span className="wp-atlas-pin-label">{row.name}</span>}
               </button>)}
             </div>
             {!mapUrl && !visible.length && !positioning && <p className="wp-map-empty-label">No map image added</p>}

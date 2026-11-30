@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { Search } from "lucide-react";
 import type { Campaign, Character } from "./model";
 import { Action, CharacterSelect, EmptyState, type Option } from "./ui";
+import { HeraldicMark } from "./ledger-ornaments";
 
 export type Role = { isDM?: boolean; profileId?: string };
 export const PERSONAL_PATH = "/interface/personal-files";
@@ -63,7 +64,7 @@ export function PersonalIdentity({ campaign, isDM, character, chooseCharacter, e
 }) {
   const description = [character.calling, character.ancestry, `Level ${character.level}`].filter(Boolean).join(" · ");
   return <section className="wp-panel wp-personal-identity" aria-label="Selected character">
-    <div className="wp-avatar" aria-hidden="true">{character.name.slice(0, 1)}</div>
+    {character.heraldicMark ? <HeraldicMark mark={character.heraldicMark}/> : <div className="wp-avatar" aria-hidden="true">{character.name.slice(0, 1)}</div>}
     <div><h2>{character.name}</h2><p className="wp-help">{description}</p></div>
     <div className="wp-personal-controls">
       {isDM && campaign.characters.length > 1 && <CharacterSelect campaign={campaign} label="View character" value={character.id} onChange={chooseCharacter}/>}
@@ -78,10 +79,10 @@ export function MissingCharacter({ isDM }: Role) {
   </EmptyState>;
 }
 
-export function ConnectionGraph({ title, nodes, select }: {
-  title: string; nodes: { id: string; title: string; label: string }[]; select: (id: string) => void;
+export function ConnectionGraph({ title, nodes, select, thread = false }: {
+  title: string; nodes: { id: string; title: string; label: string }[]; select: (id: string) => void; thread?: boolean;
 }) {
-  return <div className="wp-connection-graph" aria-label="Connections">
+  return <div className="wp-connection-graph" data-thread={thread ? "" : undefined} aria-label="Connections">
     <strong className="wp-connection-center">{title}</strong>
     {nodes.length ? <ul className="wp-connection-nodes">{nodes.map((node, index) => <li key={`${node.id}-${index}`}>
       <IndexButton selected={false} note={node.label} onClick={() => select(node.id)}>{node.title}</IndexButton>

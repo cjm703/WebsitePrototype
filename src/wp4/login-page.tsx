@@ -4,8 +4,10 @@ import type { Appearance } from "./appearance";
 import { ArtworkCredits, FoldoutIndex, FoldoutMargin, FoldoutVine } from "./book-design";
 import { CloudError } from "./cloud-api";
 import { newAccessCode } from "./cloud-model";
+import type { HeraldicMarkId } from "./heraldry";
+import { HeraldicMark } from "./ledger-ornaments";
 
-type Profile = { name: string; subtitle: string; isDM: boolean };
+type Profile = { name: string; subtitle: string; isDM: boolean; heraldicMark?: HeraldicMarkId };
 
 export function LoginPage({ appearance, profile, canSignIn, statusError, onSignIn, onContinue, onSwitch, onRetry, onToggleMode }: {
   appearance: Appearance;
@@ -48,10 +50,11 @@ export function LoginPage({ appearance, profile, canSignIn, statusError, onSignI
     <div className="wp-book-spread wp-book-entry"><FoldoutIndex isLogin/>
       <section className="wp-book-leaf wp-login-leaf" aria-labelledby="wp-login-title">
         <FoldoutVine/>
+        <div className="wp-login-paper">
         <div className="wp-login-content">
           <h1 id="wp-login-title">Enter the campaign</h1>
           {profile ? <>
-            <div className="wp-login-profile">{profile.isDM ? <Shield size={24}/> : <User size={24}/>}
+            <div className="wp-login-profile">{profile.heraldicMark ? <HeraldicMark mark={profile.heraldicMark}/> : profile.isDM ? <Shield size={24}/> : <User size={24}/>}
               <div><strong>{profile.name}</strong><span>{profile.subtitle}</span></div>
             </div>
             <button type="button" className="wp-button wp-login-submit" onClick={onContinue}>Continue<ArrowRight size={17}/></button>
@@ -77,6 +80,8 @@ export function LoginPage({ appearance, profile, canSignIn, statusError, onSignI
             <button type="button" className="wp-button wp-login-submit" onClick={onRetry}>Try again</button>
           </> : <p className="wp-login-subtitle" role="status">Connecting to WP4…</p>}
           {profile && statusError && <p className="wp-form-error" role="alert">{statusError}</p>}
+        </div>
+        <div className="wp-login-bookplate" aria-hidden="true"><span/></div>
         </div>
       </section><FoldoutMargin/>
     </div><ArtworkCredits/>

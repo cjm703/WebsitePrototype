@@ -647,6 +647,8 @@ export function InetPage({ publicMode = false, articleId, siteName, embedded = f
     const bOrder = b.fluid?.preferredMobileOrder ?? b.mobilePriority ?? b.layout.rowStart * 100 + b.layout.colStart;
     return aOrder - bOrder || compareWikiBlocksForLayout(a, b);
   });
+  const wp4OpeningBlock = siteName && visibleBlocks.find(block => block.type === "richText" && block.visibility.mode !== "spoiler" &&
+    /[\p{L}\p{N}]/u.test(block.html.replace(/<[^>]*>/g, "")));
   const iconMode = page.pageIcon || "globe";
   const PageIcon = getPageIcon(iconMode === "none" || iconMode === "custom" ? undefined : iconMode);
 
@@ -781,10 +783,11 @@ export function InetPage({ publicMode = false, articleId, siteName, embedded = f
       ? isRevealed
       : isDM || isAllowed || block.visibility.mode === "visible" || isRevealed;
     const ps = getPanelStyle(block.style, customPanelStyles);
-    const accentColor = block.appearance.accentColor || ps.accent || accent;
-    const borderTone = block.appearance.borderColor || ps.border || borderColor;
-    const backgroundTone = block.appearance.backgroundColor || (ps.bg === "transparent" ? "rgba(8, 10, 34, 0.68)" : ps.bg || bg);
-    const titleColor = block.appearance.titleColor || accentColor;
+    const paper = siteName && (!block.style || block.style === "blank");
+    const accentColor = block.appearance.accentColor || (paper ? accent : ps.accent || accent);
+    const borderTone = block.appearance.borderColor || (paper ? borderColor : ps.border || borderColor);
+    const backgroundTone = block.appearance.backgroundColor || (paper ? bg : ps.bg === "transparent" ? "rgba(8, 10, 34, 0.68)" : ps.bg || bg);
+    const titleColor = block.appearance.titleColor || (siteName && (block.type === "heading" || block.type === "richText") ? "var(--wp-rubric)" : accentColor);
     const bodyColor = block.appearance.bodyColor || txt;
     const titleAlign = (block.appearance.titleAlign || "left") as React.CSSProperties["textAlign"];
     const bodyAlign = (block.appearance.bodyAlign || "left") as React.CSSProperties["textAlign"];
@@ -1128,7 +1131,8 @@ export function InetPage({ publicMode = false, articleId, siteName, embedded = f
         );
       }
       case "richText":
-      default:
+      default: {
+        const body = <RenderFormattedText text={block.html || ""} color={bodyColor} font={font} currentPlayerId={isDM ? undefined : currentUserId} isDM={isDM} />;
         return (
           <div style={blockShellStyle}>
             {(block.title || block.subtitle) && (
@@ -1137,12 +1141,14 @@ export function InetPage({ publicMode = false, articleId, siteName, embedded = f
                 {block.subtitle && <p className="text-[11px] italic mt-0.5" style={{ color: mutedText, fontFamily: font, textAlign: titleAlign }}>{block.subtitle}</p>}
               </div>
             )}
-            <RenderFormattedText text={block.html || ""} color={bodyColor} font={font} currentPlayerId={isDM ? undefined : currentUserId} isDM={isDM} />
+            {wp4OpeningBlock === block ? <div data-wp4-initial="">{body}</div> : body}
           </div>
         );
+      }
     }
   };
 
+  const legacyBody = <RenderFormattedText text={bodyParagraphs} color={txt} font={font} currentPlayerId={isDM ? undefined : currentUserId} isDM={isDM} />;
   return (
     <div data-wiki-content={siteName ? "" : undefined} className="min-h-screen flex flex-col" style={{ background: darken(bg, 15), fontFamily: font }}>
       {/* Wiki Toolbar */}
@@ -1168,7 +1174,7 @@ export function InetPage({ publicMode = false, articleId, siteName, embedded = f
       </div>}
 
       {/* Breadcrumb bar */}
-      <div
+      {!embedded && <div
         className="px-4 py-1.5 flex flex-wrap items-center gap-1.5 border-b text-[11px]"
         style={{ background: "#0A0A30", borderBottomColor: "#1A1A4B" }}
       >
@@ -1194,7 +1200,7 @@ export function InetPage({ publicMode = false, articleId, siteName, embedded = f
             </React.Fragment>
           );
         })}
-      </div>
+      </div>}
 
       {/* Spoiler gate for entire article */}
       {articleVis === "spoiler" && !articleRevealed && (
@@ -1274,7 +1280,7 @@ export function InetPage({ publicMode = false, articleId, siteName, embedded = f
         <div className="mx-auto" style={{ maxWidth: articleShellMaxWidth }}>
           <div className="flex flex-col md:flex-row gap-4">
             {/* Sidebar: Table of Contents + Info */}
-            <div className="w-full md:w-[220px] shrink-0 order-2 md:order-1">
+            <div className="w-full md:w-[220px] shrink-0 order-2 md:order-1" data-wp4-article-rail={siteName ? "" : undefined}>
               {/* Article Info Box */}
               <div
                 className={`${retro.raised} mb-4`}
@@ -1786,7 +1792,7 @@ export function InetPage({ publicMode = false, articleId, siteName, embedded = f
                           )}
                         </div>
                       )}
-                      <RenderFormattedText text={bodyParagraphs} color={txt} font={font} currentPlayerId={isDM ? undefined : currentUserId} isDM={isDM} />
+                      {siteName ? <div data-wp4-initial="">{legacyBody}</div> : legacyBody}
                     </div>
                   )}
 
@@ -1803,7 +1809,7 @@ export function InetPage({ publicMode = false, articleId, siteName, embedded = f
               )}
 
               {/* No content placeholder */}
-              {!hasContent && (
+              {!hasContent && !(siteName && hasBlockLayout && visibleBlocks.length > 0) && (
                 <div className="p-8 text-center border-2" style={{ background: bg, borderColor }}>
                   <span className="text-[13px]" style={{ color: mutedText, fontFamily: font }}>
                     This article has no content yet. It may be expanded in the future.
