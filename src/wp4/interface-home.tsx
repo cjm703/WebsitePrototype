@@ -31,7 +31,7 @@ export function InterfaceHome({campaign,profileName,isDM,onLogout,onSettings}:{c
       </div><Link className="wp-inline-link" to="/interface/calendar">Open calendar<ArrowRight size={14}/></Link>
     </section>
     <details className="wp-book-notes"><summary>Profile &amp; tools</summary><aside className="wp-interface-side" aria-label="Profile and tools">
-      <section className="wp-panel wp-interface-side-panel"><h2>Your profile</h2><div className="wp-session-name"><strong>{profileName}</strong><small>{isDM?"DM profile":"Player profile"} · Local session</small></div><button className="wp-button secondary" onClick={onLogout}><LogOut size={15}/>Log out</button></section>
+      <section className="wp-panel wp-interface-side-panel"><h2>Your profile</h2><div className="wp-session-name"><strong>{profileName}</strong><small>{isDM?"DM profile":"Player profile"}</small></div><button className="wp-button secondary" onClick={onLogout}><LogOut size={15}/>Log out</button></section>
       <section className="wp-panel wp-interface-side-panel wp-foldout-tools"><h2>Tools</h2><nav aria-label="Additional tools">{sidebarLinks.filter(link=>link.to!=="/interface/calendar").map(({to,label,icon:Icon})=><Link key={to} to={to}><Icon size={17}/>{label}<ArrowRight size={13}/></Link>)}{isDM&&<button className="wp-text-button" onClick={onSettings}><Settings size={16}/>Campaign settings &amp; backups</button>}</nav></section>
     </aside></details>
   </div>;

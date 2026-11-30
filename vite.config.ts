@@ -5,6 +5,13 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url))
+const wp4Proxy = {
+  '^/wp4/api$': {
+    target: process.env.WP4_EDGE_ORIGIN || 'https://fkfwnkbzgktvhdbybgrw.supabase.co',
+    changeOrigin: true,
+    rewrite: () => '/functions/v1/wp4',
+  },
+}
 
 function hasPackage(id: string, pkg: string) {
   return id.includes(`/node_modules/${pkg}/`)
@@ -61,6 +68,8 @@ function manualChunks(id: string) {
 }
 
 export default defineConfig({
+  server: { proxy: wp4Proxy },
+  preview: { proxy: wp4Proxy },
   plugins: [
     // The React and Tailwind plugins are both required for Make, even if
     // Tailwind is not being actively used - do not remove them.

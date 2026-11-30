@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  characterTraining, putRecord, talentCardIds, talentLabel, talentPrerequisites, talentStatus, treeIsAssigned, unlockTalent,
+  characterTraining, putRecord, talentCardIds, talentLabel, talentPrerequisites, talentStatus, treeIsAssigned,
   type Talent,
 } from "./campaign-model";
 import { id, type Campaign } from "./model";
@@ -9,6 +9,7 @@ import { TreeManagement } from "./node-tree-editor";
 import { treeLabel, treeOptions } from "./node-tree-management";
 import { Action, CharacterSelect, EditorDialog, EmptyState, Metric, Notice, PageActions, Panel, type PageProps } from "./ui";
 import { FilterSelect, SubTabs } from "./workspace";
+import { useWP4Cloud } from "./cloud-context";
 
 const pointLabel = (count: number) => `${count} ${count === 1 ? "point" : "points"}`;
 const assignedNodes = (campaign: Campaign, characterId: string) =>
@@ -56,7 +57,7 @@ function CharacterTrees({ campaign, update, fixedCharacterId, manage = false }: 
       {names.length > 1 && <FilterSelect label="Tree" value={tree} options={treeOptions(names)} onChange={setSelected}/>}
     </PageActions>
     {tree !== undefined && characterId ?
-      <TreeDiagram key={`${characterId}:${tree}`} campaign={campaign} update={update}
+      <TreeDiagram key={`${characterId}:${tree}`} campaign={campaign}
         nodes={nodes.filter(node => node.tree === tree)} name={treeLabel(tree)} characterId={characterId}/> :
       <EmptyState title={characterId ? "No assigned trees" : "No character selected"}>{characterId ? "The DM can assign trees in DM Area." : "Choose a character to see their training."}</EmptyState>}
     {pointsOpen && <EditorDialog title="Training points" fields={[
@@ -69,12 +70,14 @@ function CharacterTrees({ campaign, update, fixedCharacterId, manage = false }: 
   </>;
 }
 
-function TreeDiagram({ campaign, update, nodes, name, characterId }: PageProps & {
+function TreeDiagram({ campaign, nodes, name, characterId }: Pick<PageProps, "campaign"> & {
   nodes: Talent[]; name: string; characterId: string;
 }) {
   const training = characterTraining(campaign, characterId);
   const [selected, setSelected] = useState(nodes.find(node => talentStatus(node, training) === "Available")?.id ?? nodes[0].id);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { connection } = useWP4Cloud();
   const active = nodes.find(row => row.id === selected) ?? nodes[0];
   const status = talentStatus(active, training);
   const prerequisites = talentPrerequisites(active);
@@ -84,10 +87,14 @@ function TreeDiagram({ campaign, update, nodes, name, characterId }: PageProps &
   return <>
     <NodeTreeCanvas name={name} nodes={nodes} links={campaign.nodeLinks} selected={active.id} training={training}
       select={node => { setSelected(node); setError(""); }}/>
-    <Panel title={talentLabel(active, training.unlocked)} actions={<Action disabled={status !== "Available"} onClick={() => {
-      try { update(state => unlockTalent(state, characterId, active.id)); setError(""); }
+    <Panel title={talentLabel(active, training.unlocked)} actions={<Action disabled={busy || status !== "Available"} onClick={async () => {
+      if (!connection) return;
+      setBusy(true);
+      setError("");
+      try { await connection.command({ kind: "unlock-node", characterId, talentId: active.id }); }
       catch (reason) { setError((reason as Error).message); }
-    }}>{status === "Available" ? "Unlock node" : status}</Action>}>
+      finally { setBusy(false); }
+    }}>{busy ? "Unlocking…" : status === "Available" ? "Unlock node" : status}</Action>}>
       {error && <Notice>{error}</Notice>}
       <p className="wp-help">{active.cost} {active.cost === 1 ? "training point" : "training points"}
         {!hidden && names.length > 0 && ` · Grants ${names.join(", ")}`}</p>

@@ -7,7 +7,7 @@ import { ReceiptDetail, ReceiptStamps } from "./receipt-detail";
 import { Action, EditorDialog, EmptyState, Panel, dateLabel, gold, option, type PageProps } from "./ui";
 import { FilterInput, choicesFrom, matchesSearch, type Role } from "./workspace";
 
-export type CommerceProps = PageProps & Role & { commitCommerce?: PageProps["update"] };
+export type CommerceProps = PageProps & Role;
 const partyAccount = { id: "", name: "Party treasury" };
 const goldAmount = { type: "number", min: 0.01, step: "0.01", required: true } as const;
 type HistoryLine = { time: number; receipt: PurchaseReceipt } | { time: number; entry: LedgerEntry };
@@ -31,7 +31,7 @@ export function ManageReceipts(props: CommerceProps) {
   return <TransactionHistory {...props}/>;
 }
 
-function TransactionHistory({ campaign, update, commitCommerce, isDM, account }: CommerceProps & {
+function TransactionHistory({ campaign, update, isDM, account }: CommerceProps & {
   account?: { id: string; name: string };
 }) {
   const [params, setParams] = useSearchParams();
@@ -53,7 +53,7 @@ function TransactionHistory({ campaign, update, commitCommerce, isDM, account }:
   }
   if (selected) {
     const canView = receipt && (!account || receipt.accountId === account.id || (!isDM && receipt.characterId === account.id));
-    return canView ? <ReceiptDetail key={receipt.id} receipt={receipt} campaign={campaign} update={commitCommerce ?? update}
+    return canView ? <ReceiptDetail key={receipt.id} receipt={receipt} campaign={campaign}
       isDM={!!isDM} showPayments={!account || receipt.accountId === account.id} back={back}
       backLabel={account ? "Back to history" : "Back to receipts"}/> :
       <EmptyState title="Receipt unavailable" action={back} label={account ? "Back to history" : "Back to receipts"}>Choose a receipt from the list.</EmptyState>;

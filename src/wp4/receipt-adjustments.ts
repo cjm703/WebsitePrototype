@@ -1,5 +1,5 @@
-import { receiptAdjustmentModes, recordGold, type ReceiptAdjustment, type ReceiptAdjustmentMode, type ReceiptLine, type PurchaseReceipt } from "./campaign-model";
-import { id, type Campaign } from "./model";
+import { receiptAdjustmentModes, recordGold, type ReceiptAdjustment, type ReceiptAdjustmentMode, type ReceiptLine, type PurchaseReceipt } from "./campaign-model.ts";
+import { id, type Campaign } from "./model.ts";
 
 const cents = (gold: number) => Math.round(gold * 100);
 const returnsStock = (mode: ReceiptAdjustmentMode) => mode !== "Refund only";

@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Coins, Minus, Plus, ShoppingCart, Store } from "lucide-react";
-import { balance, cartLineTotal, purchaseOrder, putRecord, shopTradingStatus, type CartLine, type Item, type Shop } from "./campaign-model";
+import { balance, cartLineTotal, putRecord, shopTradingStatus, type CartLine, type Item, type Shop } from "./campaign-model";
+import { useWP4Cloud } from "./cloud-context";
+import { normalizeCart, SETTING } from "./cloud-model";
 import { accountOptions, receiptPath, type CommerceProps } from "./economy-pages";
 import { id } from "./model";
 import { TREASURY } from "./navigation";
@@ -20,25 +22,9 @@ const shopFields: FormField[] = [
   { key: "description", label: "Description", type: "textarea" },
 ];
 
-function loadCart(key: string): CartLine[] {
-  try {
-    const records = JSON.parse(window.localStorage.getItem(key) ?? "[]");
-    if (!Array.isArray(records)) return [];
-    const seen = new Set<string>();
-    return records.slice(0, 500).filter(line => {
-      if (!line || typeof line.shopId !== "string" || line.shopId.length > 100 ||
-        typeof line.itemId !== "string" || !line.itemId || line.itemId.length > 100 ||
-        !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 1000000 || seen.has(line.itemId)) return false;
-      seen.add(line.itemId);
-      return true;
-    });
-  } catch {
-    return [];
-  }
-}
-
 export function Market(props: CommerceProps) {
   const { campaign, update, isDM, profileId } = props;
+  const { connection, settings } = useWP4Cloud();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Shop | "new" | null>(null);
@@ -47,12 +33,14 @@ export function Market(props: CommerceProps) {
   const [receiptHref, setReceiptHref] = useState("");
   const [account, setAccount] = useState(() => isDM ? "" : profileId || "");
   const [recipient, setRecipient] = useState("");
-  const cartKey = `wonderland-project-4:commerce-cart:v1:${encodeURIComponent(profileId || (isDM ? "dm" : "guest"))}`;
-  const [cart, setCart] = useState(() => loadCart(cartKey));
-  useEffect(() => {
-    try { window.localStorage.setItem(cartKey, JSON.stringify(cart)); }
-    catch { /* The in-page cart remains available if storage is full. */ }
-  }, [cart, cartKey]);
+  const attemptedCheckout = useRef<{ details: string; receiptId: string }>(null);
+  const cart = normalizeCart(settings[SETTING.cart]);
+  const setCart = (change: (lines: CartLine[]) => CartLine[]) => {
+    if (!connection) return;
+    const current = normalizeCart(connection.read().cloud?.settings[SETTING.cart]);
+    const next = change(current);
+    if (next !== current) connection.setSetting(SETTING.cart, next);
+  };
   const requestedShop = params.get("shop");
   const shop = requestedShop === "" ? generalShop : campaign.shops.find(row => row.id === requestedShop);
   const featuredItem = params.get("item") ?? "";
@@ -129,12 +117,17 @@ export function Market(props: CommerceProps) {
     {cartOpen && <CartDrawer {...props} cart={cart} account={activeAccount} setAccount={setAccount} characterId={characterId}
       setRecipient={setRecipient} close={() => setCartOpen(false)} changeQuantity={(itemId, quantity) => setCart(lines => quantity <= 0 ?
         lines.filter(row => row.itemId !== itemId) : lines.map(row => row.itemId === itemId ? { ...row, quantity } : row))}
-      checkout={total => {
-        const receiptId = id();
-        (props.commitCommerce ?? update)(state => purchaseOrder(state, characterId, cart, activeAccount, receiptId));
-        setCart([]);
+      checkout={async () => {
+        if (!connection) throw new Error("WP4 is unavailable.");
+        const details = JSON.stringify([characterId, cart, activeAccount]);
+        if (attemptedCheckout.current?.details !== details) attemptedCheckout.current = { details, receiptId: id() };
+        const { receiptId } = attemptedCheckout.current;
+        const result = await connection.command({ kind: "checkout", characterId, cart, account: activeAccount, receiptId });
+        const receipt = result.campaign.receipts.find(row => row.id === receiptId);
+        if (!receipt) throw new Error("WP4 could not confirm this purchase. Try again.");
+        attemptedCheckout.current = null;
         setCartOpen(false);
-        setMessage(`Purchase complete. Paid ${gold(total)}.`);
+        setMessage(`Purchase complete. Paid ${gold(receipt.total)}.`);
         setReceiptHref(receiptPath(receiptId, Boolean(isDM && activeAccount)));
       }}/>}
   </>;
@@ -222,10 +215,12 @@ function Storefront({ campaign, shop, isDM, profileId, edit, featuredItem, addIt
 function CartDrawer(props: CommerceProps & {
   cart: CartLine[]; account: string; setAccount: (account: string) => void; characterId: string;
   setRecipient: (id: string) => void; close: () => void; changeQuantity: (id: string, quantity: number) => void;
-  checkout: (total: number) => void;
+  checkout: () => Promise<void>;
 }) {
   const { campaign, cart, account, setAccount, characterId, setRecipient, close, changeQuantity, checkout, isDM } = props;
+  const { partyBalance } = useWP4Cloud();
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const lines = cart.map(line => ({
     ...line,
     item: campaign.items.find(row => row.id === line.itemId && row.shopId === line.shopId),
@@ -233,17 +228,17 @@ function CartDrawer(props: CommerceProps & {
   })).map(row => ({ ...row, closed: !row.shop || shopTradingStatus(row.shop, characterId) === "Closed" }));
   const unavailable = lines.some(row => row.closed || !row.item || row.item.stock < row.quantity);
   const total = lines.reduce((sum, row) => sum + Math.round(cartLineTotal(row.item?.price ?? 0, row.quantity) * 100), 0) / 100;
-  const available = balance(campaign, account);
+  const available = account ? balance(campaign, account) : partyBalance ?? balance(campaign);
   return <ModalFrame title="Shopping cart" close={close} className="wp-cart-drawer">
     <div className="wp-cart-contents">
       {lines.length ? <ul className="wp-cart-lines">{lines.map(row => <li key={row.itemId}>
         <div><strong>{row.item?.name ?? "Unavailable item"}</strong><p className="wp-help">{row.shop?.name || "Unavailable shop"}</p></div>
         <strong>{row.item ? gold(cartLineTotal(row.item.price, row.quantity)) : "—"}</strong>
         <div className="wp-compact-actions">
-          <Action secondary aria-label={`Decrease ${row.item?.name ?? "item"} quantity`} onClick={() => changeQuantity(row.itemId, row.quantity - 1)}><Minus size={14}/></Action>
+          <Action secondary disabled={busy} aria-label={`Decrease ${row.item?.name ?? "item"} quantity`} onClick={() => changeQuantity(row.itemId, row.quantity - 1)}><Minus size={14}/></Action>
           <span aria-label="Quantity">{row.quantity}</span>
-          <Action secondary aria-label={`Increase ${row.item?.name ?? "item"} quantity`} disabled={!row.item || row.item.stock <= row.quantity || row.closed} onClick={() => changeQuantity(row.itemId, row.quantity + 1)}><Plus size={14}/></Action>
-          <button type="button" className="wp-text-button" onClick={() => changeQuantity(row.itemId, 0)}>Remove</button>
+          <Action secondary aria-label={`Increase ${row.item?.name ?? "item"} quantity`} disabled={busy || !row.item || row.item.stock <= row.quantity || row.closed} onClick={() => changeQuantity(row.itemId, row.quantity + 1)}><Plus size={14}/></Action>
+          <button type="button" className="wp-text-button" disabled={busy} onClick={() => changeQuantity(row.itemId, 0)}>Remove</button>
         </div>
         {row.shop && row.closed && <p className="wp-help">Shop closed to this character.</p>}
         {row.item && row.item.stock < row.quantity && <p className="wp-help">Only {row.item.stock} left in stock.</p>}
@@ -255,10 +250,13 @@ function CartDrawer(props: CommerceProps & {
       {isDM && <CharacterSelect campaign={campaign} label="Recipient" value={characterId} onChange={setRecipient}/>}
       <dl className="wp-workspace-details"><dt>Available</dt><dd>{gold(available)}</dd><dt>Total</dt><dd><strong>{gold(total)}</strong></dd></dl>
       {total > available && <p className="wp-help">You need {gold(total - available)} more.</p>}
-      <Action disabled={!cart.length || unavailable || !characterId} onClick={() => {
-        try { checkout(total); }
+      <Action disabled={busy || !cart.length || unavailable || !characterId} onClick={async () => {
+        setBusy(true);
+        setError("");
+        try { await checkout(); }
         catch (error) { setError((error as Error).message); }
-      }}>Checkout</Action>
+        finally { setBusy(false); }
+      }}>{busy ? "Checking out…" : "Checkout"}</Action>
     </div>
   </ModalFrame>;
 }

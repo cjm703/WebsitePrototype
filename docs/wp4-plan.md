@@ -4,7 +4,7 @@
 
 The main site is a React 18 / TypeScript campaign application built with Vite and Tailwind. React Router serves the login at `/`, the public wiki at `/wiki`, and campaign tools under `/interface`. Vercel proxies its API to a Supabase Edge Function. Shared tables and documents store characters, inventory, ability cards, progression, combat, wiki content, maps, calendars, sessions, community, commerce, credits, loans, facilities, crafting, games, and DM content.
 
-The original startup seeds legacy data and loads player sessions and customization. WP4 has an independent HTML entry, source directory, stylesheet set, and storage keys. It never imports that startup, its data seeds, authentication, or API clients. The original navigation does not link to WP4.
+The original startup seeds legacy data and loads player sessions and customization. WP4 has an independent HTML entry, source directory, stylesheet set, Supabase tables, and sign-in. It uses its own Edge Function and campaign records.
 
 ## Plan and scope
 
@@ -24,13 +24,13 @@ Old WP4 URLs redirect to these locations. Campaign data is preserved. Calendar, 
 
 | Main website area | WP4 page | Implemented behavior |
 | --- | --- | --- |
-| Login/profile selection | Login | Player/DM profile selection, a local session, logout, separate display settings |
+| Login/profile selection | Login | Player and DM access codes, logout, and profile display settings |
 | Intelli Interface | Interface | News, recent Session Log entries, month calendar, and search across published wiki articles, sessions, visible map locations, and available shop catalogs |
 | Personal Files | Character, Progression, Inventory, Cards, Information | Character picker, sheet, timed effects, source trackers, experience, node progress, magic lists, equipment, money, inventory, cards, and folders |
 | I-Net wiki | Wiki, Wiki Studio, and Wiki Editor | Searchable articles with illuminated initials, block editing, live preview, automatic drafts, version history, and link graph |
 | Item/card/status management | Manage Items and Manage Cards | Equipment, prices, stock, weight, defense, cards, effects, and reusable images |
 | Node trees | Node Trees | Expandable DM canvas, mobile node settings, saved positions, undo for moves and links, character assignments, prerequisites, training points, unlocks, and card rewards |
-| Combat | Players and Music | Player vitals, initiative, rounds, dice, table log, and a local playlist |
+| Combat | Players and Music | Player vitals, initiative, rounds, dice, table log, and a shared playlist |
 | Commerce | Shops | Individual storefronts, default and per-character shop access, and a cart drawer with multi-shop checkout |
 | Credits and loans | Treasury | One account per profile, searchable transaction history with purchase receipts, and return and refund stamps |
 | News | News | DM notices shown on Interface and the Wiki news page |
@@ -41,9 +41,9 @@ Old WP4 URLs redirect to these locations. Campaign data is preserved. Calendar, 
 | Evidence cases and board | Investigations | Cases, searchable evidence, pinned notes, and labeled connections |
 | Arcade | Games | Rune memory, high/low dice, character best scores |
 | DM Area | Campaign tools | Foldout phone index, player archive and restore, system status, image storage, shared files, tags, news, player appearance, calendar, arcade, and backups |
-| Customization | Customization | Separate light/dark palettes per local profile |
+| Customization | Customization | Separate light and dark palettes per profile |
 
-WP4's Customization page saves a light palette and a dark palette for each local profile. The color controls edit the selected mode, and each palette can be reset separately.
+WP4's Customization page saves a light palette and a dark palette for each profile in Supabase. The color controls edit the selected mode, and each palette can be reset separately.
 
 ## Data rules
 
@@ -53,21 +53,23 @@ Both calendar views show one moon with a continuous 28-day cycle, anchored to a 
 
 Campaign dates use a `wp4:` prefix internally, so they can be distinguished from previous Gregorian dates. Existing calendar date strings are preserved in storage and backups, and are shown at the corresponding day number of their original year. For old leap years, days 365 and 366 both remain visible on Year Day. Editing one of those dates saves it in the new calendar format. Backup validation accepts the new format and previous valid dates; invalid month/day combinations are rejected.
 
-- The WP4 campaign uses `wonderland-project-4:campaign:v1`. Wiki drafts, display settings, carts, and profile selection use separate WP4-prefixed keys.
+- Supabase stores the campaign, profiles, Wiki drafts, display settings, carts, and the DM's node editor settings. The browser keeps its signed-in session in an HTTP-only cookie.
 - Earlier WP4 version 1 backups receive empty new sections. Original-site exports and malformed records are rejected.
-- Plain-text wiki articles still render and can be edited as blocks. Drafts stay in this browser. Backups retain up to 12 earlier published versions per article. Old map sheets stay in backups. The Map page uses the primary campaign map.
+- Plain-text wiki articles still render and can be edited as blocks. Supabase saves drafts for the signed-in DM. Backups retain up to 12 earlier published versions per article. Old map sheets stay in backups. The Map page uses the primary campaign map.
 - Shop access follows the default status unless a character has an override. Checkout saves stock, gold, inventory, and one receipt together. A stale checkout leaves the cart available after reload.
 - Treasury shows the signed-in player's balance, transactions, and receipts paid from that account. The DM profile uses the party treasury. Existing loan records are preserved in campaign backups.
 - The DM can return an item, refund an item, or do both from a receipt in **DM Area → Setup → Manage receipts**. Returns move eligible inventory back to the original stock listing. Refunds credit the original payer. Each adjustment is recorded on the receipt.
 - The DM can record gold for a character in **DM Area → Players**. Party and character balances cannot become negative. Archived players retain their records for restoration.
 - The DM can create, copy, assign, and arrange trees. New trees start unassigned. Earlier nodes use automatic layout until moved. Talent unlocks check prerequisites and points, then apply costs and grant up to three cards. Dashed visual links show paths on the diagram.
-- The node editor remembers the last tree and zoom level for each tree in this browser. Undo is available for recent moves and visual link changes while editing a tree.
+- The node editor remembers the DM's last tree and zoom level for each tree across devices. Undo is available for recent moves and visual link changes while editing a tree.
 - Corrupt saved campaigns are preserved. Changes from another tab pause saving to prevent silent overwrites.
 - No original character, account, world, wiki, ability pack, balance, map record, or score is copied.
 
-## Local workspace limits
+## Sign in and import
 
-WP4 is a local campaign workspace. Content persists in the browser and can be moved with a WP4 JSON backup. The login selects a local profile for the tab session. Choosing DM enables management views in that browser. Shared multiplayer, server authentication, and online messaging would require a campaign backend.
+Use the same access code on each device. The DM creates player codes in **DM Area → Players → Access code**. Generating a new code for a profile revokes its earlier sessions. Campaign members can edit shared records such as the session log. The server gives the DM control of administration, player grants, and refunds, and checks the account and shop limits for each purchase.
+
+To move an earlier browser campaign, sign in as DM from that browser and open **Campaign settings → Review earlier browser data**. Review the data before replacing the shared campaign. A WP4 JSON backup can also be imported from another browser. Existing profiles keep their names and records, and the DM issues their cloud access codes after import.
 
 General pages correspond to the main site. Individual sci-fi subsystems, firearm assemblies, original arcade games, and advanced graphical editors are replaced by simpler fantasy tools. Their original data is not used.
 
@@ -76,14 +78,14 @@ General pages correspond to the main site. Individual sci-fi subsystems, firearm
 - Production builds emit the original `dist/index.html` and separate `dist/wp4/index.html`.
 - Isolation checks walk WP4 imports and reject original-store/API imports or direct network data calls.
 - Tests cover empty sections, original-storage preservation, backup compatibility, Wiki drafts and version history, per-character shop access, atomic checkout, partial refunds and restocking, linked calendar events, node editing and progression, and 35 rendered routes.
-- Appearance tests cover original player isolation, legacy themes, separate mode palettes, resets, CSS variables, WP4 persistence, and separate local profiles.
+- WP4 cloud tests cover setup, profile isolation, shared revisions, settings, and checkout. Existing theme checks cover palettes and contrast.
 - Navigation tests cover the login starting page, session persistence/logout, direct-link handling, main-site section order, grouped tools, old URL redirects, player/DM views, and preservation of existing campaign data.
 - Isolated browser checks cover profile scope, progression, sources, timed effects, checkout, inventory, crafting, salvage, loan offers and repayment, combat logging and audio, wiki editing and links, map layers and fog, evidence links, profile archive and restoration, and light and dark layouts.
 - Original source/runtime, workshop, credits, node-tree, sticker, office-signal, evidence-board, dead-JSX, and dependency checks pass. The existing card-editor test has an unrelated SIN-description wording assertion failure; its ability pack and test were not modified.
 - Foldout Ledger was checked in the browser at 320, 768, and 1280 pixels, in light and dark modes. Text-range checks found no text intersecting the decorative layout boxes and no horizontal page overflow on the home, Codex, Quests, Treasury, Workshop, Strongholds, Investigations, Customization, and login pages. Long unbroken quest titles and character names, expanded navigation/tools, and a narrow campaign-settings dialog were also checked.
 - Browser download completion remains unverified because its download-event listener stalled. Backup parsing is tested. A View backup JSON fallback is available; its exported format and empty starting collections were verified through the browser.
 
-Browser record tests use `localhost`, separate from the empty `127.0.0.1` preview. No live backend or original campaign records were read or changed during WP4 verification.
+The cloud tests use fictional WP4 records. The WP4 migration and function do not use the original campaign tables.
 
 ## Run and deploy
 
@@ -92,6 +94,8 @@ On Windows, double-click `Start-WP4.cmd` in the project folder, then open `http:
 If a package manager is available, `pnpm dev` (or `npm run dev`) also starts the site. Run `pnpm build` for both applications and `pnpm test:wp4` for WP4 checks.
 
 The dedicated address is [wp4.voltengraad.com](https://wp4.voltengraad.com/). Vercel sends its entry requests to WP4 on that hostname. The main site also serves WP4 at [voltengraad.com/wp4](https://voltengraad.com/wp4/). The production project deploys from the repository's `main` branch.
+
+Vercel and the Vite preview send `/wp4/api` to the linked Supabase project's `wp4` Edge Function. A local preview uses the shared WP4 campaign by default. Set `WP4_EDGE_ORIGIN` to point the Vite proxy at a test backend. Deploy the WP4 migration and the `wp4` function before publishing frontend changes that depend on a new backend version.
 ## Foldout Ledger design
 
 The design uses three book leaves with a chapter index, a wide reading page, and a narrow Blackthorn border. The login page is the entry point. On smaller screens the index becomes a Contents disclosure. The right border covers the full height of the book on desktop and becomes a horizontal band below the reading page on phones. The decorations occupy dedicated space clear of text and controls. Dialogs, editors, the nested tools, customization, and the remaining campaign pages share the paper and ink treatment.

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useWP4Cloud } from "./cloud-context";
 import { Navigate, useParams } from "react-router";
 import { armorClass, balance, changeHealth, endEffectTurn, grantItem, putRecord, type InformationRecord, type SourceRecord } from "./campaign-model";
 import { ATTRIBUTES, id, type Character } from "./model";
@@ -178,7 +179,7 @@ function Cards({ campaign, update, character, isDM, magic = false }: CharacterPa
       <FilterInput label="Search cards" value={search} onChange={setSearch}/>
       <FilterSelect label="List" value={type} onChange={setType} options={[{ value: "", label: "All lists" }, ...types.map(value => ({ value, label: value }))]}/>
       <div className="wp-index-list">{filtered.map(({ record }) => <IndexButton key={record.id} selected={current?.record.id === record.id} onClick={() => setSelection(record.id)} note={record.kind}>{record.name}</IndexButton>)}</div>
-      <Action disabled={!unassigned.length} onClick={() => setAdding(true)}>Assign card</Action>
+      {isDM && <Action disabled={!unassigned.length} onClick={() => setAdding(true)}>Assign card</Action>}
       {isDM && <SetupLink to="/interface/dm-area/cards">Manage cards</SetupLink>}
     </Panel>}>
       {current ? <Panel title={current.record.name} actions={<Action secondary onClick={() => update(state => ({
@@ -221,7 +222,7 @@ function Equipment(props: CharacterPage) {
   </>;
 }
 
-function Inventory({ campaign, update, character, equippedOnly = false }: CharacterPage & { equippedOnly?: boolean }) {
+function Inventory({ campaign, update, character, isDM, equippedOnly = false }: CharacterPage & { equippedOnly?: boolean }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [selection, setSelection] = useState("");
@@ -243,7 +244,7 @@ function Inventory({ campaign, update, character, equippedOnly = false }: Charac
       <FilterSelect label="Category" value={category} onChange={setCategory} options={[{ value: "", label: "All categories" }, ...categories.map(value => ({ value, label: value }))]}/>
       <div className="wp-index-list">{filtered.map(({ item, holding }) => <IndexButton key={holding.id} selected={current?.holding.id === holding.id} onClick={() => setSelection(holding.id)} note={`× ${holding.quantity}${holding.equipped ? " · Equipped" : ""}`}>{item.name}</IndexButton>)}</div>
       <p className="wp-help">Carried weight {weight.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
-      {!equippedOnly && <div className="wp-compact-actions"><Action disabled={!campaign.items.length} onClick={() => setAssigning(true)}>Assign item</Action><SetupLink to="/interface/commerce">Visit shops</SetupLink></div>}
+      {!equippedOnly && <div className="wp-compact-actions">{isDM && <Action disabled={!campaign.items.length} onClick={() => setAssigning(true)}>Assign item</Action>}<SetupLink to="/interface/commerce">Visit shops</SetupLink></div>}
     </Panel>}>
       {current ? <Panel title={current.item.name}>
         {image && <><img className="wp-workspace-thumbnail" src={image.source} alt={image.name}/>{image.credit && <p className="wp-help">{image.credit}</p>}</>}
@@ -278,9 +279,10 @@ function Inventory({ campaign, update, character, equippedOnly = false }: Charac
 }
 
 function PersonalMoney({ campaign, character, isDM }: CharacterPage) {
+  const { partyBalance } = useWP4Cloud();
   const ledger = campaign.ledger.filter(row => row.characterId === character.id);
   return <Panel title="Money Tracker" actions={!isDM && <SetupLink to={TREASURY}>Open treasury</SetupLink>}>
-    <div className="wp-feature-metrics"><Metric label="Character balance" value={gold(balance(campaign, character.id))}/><Metric label="Party balance" value={gold(balance(campaign))}/></div>
+    <div className="wp-feature-metrics"><Metric label="Character balance" value={gold(balance(campaign, character.id))}/><Metric label="Party balance" value={gold(partyBalance ?? balance(campaign))}/></div>
     {ledger.length ? <ul className="wp-workspace-card-list">
       {ledger.map(row => <li key={row.id}><strong>{row.title}</strong><p className="wp-help">{dateLabel(row.date)} · {row.amount > 0 ? "+" : ""}{gold(row.amount)}</p></li>)}
     </ul> : <p className="wp-help">No entries in this character's ledger.</p>}

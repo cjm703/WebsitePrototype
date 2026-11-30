@@ -1,12 +1,13 @@
 import { putRecord } from "./campaign-model";
 import { id, validWikiArticle, type Campaign, type Lore, type WikiVersion } from "./model";
 import { articleBlocks } from "./wiki-blocks";
+import { DRAFT_PREFIX, record } from "./cloud-model";
 
 export const wikiHistoryLimit = 12;
 export const emptyArticle = (): Lore => ({ id: "", title: "", category: "Lore", body: "" });
-const draftKey = (articleId: string, mainPage: boolean) => {
+export const wikiDraftKey = (articleId: string, mainPage = false) => {
   const name = mainPage ? "main-page" : articleId ? `article:${encodeURIComponent(articleId)}` : "new";
-  return `wonderland-project-4:wiki-draft:v1:${name}`;
+  return DRAFT_PREFIX + name;
 };
 
 export function sameWikiContent(left: Lore, right: Lore) {
@@ -17,26 +18,10 @@ export function sameWikiContent(left: Lore, right: Lore) {
   return content(left) === content(right);
 }
 
-export function loadWikiDraft(storage: Pick<Storage, "getItem">, articleId: string, published: Lore[], mainPage = false) {
-  try {
-    const value = JSON.parse(storage.getItem(draftKey(articleId, mainPage)) || "null");
-    if (!validWikiArticle(value?.article, true) || value.article.id !== articleId) return undefined;
-    const version = published.find(row => row.id === (value.publishedId || articleId));
-    if (version && sameWikiContent(value.article, version)) return undefined;
-    return value.article;
-  } catch {
-    return undefined;
-  }
-}
-
-export function saveWikiDraft(storage: Pick<Storage, "setItem">, article: Lore, { publishedId, mainPage = false }: {
-  publishedId?: string; mainPage?: boolean;
-} = {}) {
-  storage.setItem(draftKey(article.id, mainPage), JSON.stringify({ article, publishedId }));
-}
-
-export function removeWikiDraft(storage: Pick<Storage, "removeItem">, articleId: string, mainPage = false) {
-  storage.removeItem(draftKey(articleId, mainPage));
+export function recoverWikiDraft(value: unknown, articleId: string, published: Lore[]) {
+  if (!record(value) || !validWikiArticle(value.article, true) || value.article.id !== articleId) return undefined;
+  const version = published.find(row => row.id === (value.publishedId || articleId));
+  return version && sameWikiContent(value.article, version) ? undefined : value.article;
 }
 
 export function publishWikiArticle(campaign: Campaign, article: Lore): Campaign {

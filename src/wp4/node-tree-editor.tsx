@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { Link2, Plus } from "lucide-react";
 import { nodeShapes, putRecord, talentCardIds, talentPrerequisites, type NodePosition, type Talent, type TreeAccess } from "./campaign-model";
 import { id, type Campaign } from "./model";
-import { loadNodeEditorView, saveNodeEditorView } from "./node-editor-view";
+import { nodeEditorView, type EditorView } from "./node-editor-view";
+import { useWP4Cloud } from "./cloud-context";
+import { SETTING } from "./cloud-model";
 import { NodeTreeCanvas } from "./node-tree-canvas";
 import { layoutTree, treePosition } from "./node-tree-layout";
 import { campaignTreeNames, copyTree, createTree, deleteNode, deleteTree, moveTreeNode, renameTree, saveTreeNode,
@@ -17,11 +19,14 @@ const compactTreeWorkspace = "(max-width: 760px)";
 
 export function TreeManagement({ campaign, update }: PageProps) {
   const names = campaignTreeNames(campaign);
-  const [view, setView] = useState(loadNodeEditorView);
+  const { connection, settings } = useWP4Cloud();
+  const view = nodeEditorView(settings[SETTING.nodeEditor]);
+  const setView = (change: (previous: EditorView) => EditorView) => {
+    if (connection) connection.setSetting(SETTING.nodeEditor, change(nodeEditorView(connection.read().cloud?.settings[SETTING.nodeEditor])));
+  };
   const [dialog, setDialog] = useState<TreeAction>();
   const tree = view.tree !== null && names.includes(view.tree) ? view.tree : names[0];
   const selectedZoom = tree !== undefined && Object.hasOwn(view.zoom, tree) ? view.zoom[tree] : undefined;
-  useEffect(() => saveNodeEditorView(view), [view]);
   const assignment = campaign.treeAccess.find(row => row.tree === tree);
   const profiles = [...choicesFrom(campaign.characters), ...campaign.archivedCharacters
     .filter(row => assignment?.characterIds.includes(row.id)).map(row => ({ value: row.id, label: `${row.name} (archived)` }))];

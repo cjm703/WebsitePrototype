@@ -1,8 +1,9 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { receiptAdjustmentModes, type PurchaseReceipt, type ReceiptAdjustmentMode, type ReceiptLine } from "./campaign-model";
-import { adjustReceipt, receiptAdjustmentLimit, receiptCredit, receiptLineStatus, summarizeReceipt } from "./receipt-adjustments";
-import { id } from "./model";
-import { Action, ModalFrame, Panel, dateLabel, gold, type PageProps } from "./ui";
+import { receiptAdjustmentLimit, receiptCredit, receiptLineStatus, summarizeReceipt } from "./receipt-adjustments";
+import { id, type Campaign } from "./model";
+import { useWP4Cloud } from "./cloud-context";
+import { Action, ModalFrame, Panel, dateLabel, gold } from "./ui";
 
 export function ReceiptStamps({ summary }: { summary: ReturnType<typeof summarizeReceipt> }) {
   if (!summary.refundStatus && !summary.hasReturns) return null;
@@ -12,8 +13,8 @@ export function ReceiptStamps({ summary }: { summary: ReturnType<typeof summariz
   </ul>;
 }
 
-export function ReceiptDetail({ receipt, campaign, update, isDM, showPayments, back, backLabel }: PageProps & {
-  receipt: PurchaseReceipt; isDM: boolean; showPayments: boolean; back: () => void; backLabel: string;
+export function ReceiptDetail({ receipt, campaign, isDM, showPayments, back, backLabel }: {
+  campaign: Campaign; receipt: PurchaseReceipt; isDM: boolean; showPayments: boolean; back: () => void; backLabel: string;
 }) {
   const [adjusting, setAdjusting] = useState<ReceiptLine | null>(null);
   const history = campaign.receiptAdjustments.filter(row => row.receiptId === receipt.id);
@@ -67,31 +68,40 @@ export function ReceiptDetail({ receipt, campaign, update, isDM, showPayments, b
         </div>{row.amount > 0 && <strong>+{gold(row.amount)}</strong>}</li>;
       })}</ul>
     </Panel>}
-    {isDM && adjusting && <AdjustmentDialog campaign={campaign} update={update} receipt={receipt} line={adjusting} close={() => setAdjusting(null)}/>}
+    {isDM && adjusting && <AdjustmentDialog campaign={campaign} receipt={receipt} line={adjusting} close={() => setAdjusting(null)}/>}
   </>;
 }
 
-function AdjustmentDialog({ campaign, update, receipt, line, close }: PageProps & {
-  receipt: PurchaseReceipt; line: ReceiptLine; close: () => void;
+function AdjustmentDialog({ campaign, receipt, line, close }: {
+  campaign: Campaign; receipt: PurchaseReceipt; line: ReceiptLine; close: () => void;
 }) {
+  const { connection } = useWP4Cloud();
   const status = receiptLineStatus(campaign, receipt, line);
   const [mode, setMode] = useState<ReceiptAdjustmentMode>(() =>
     receiptAdjustmentModes.find(value => receiptAdjustmentLimit(status, value) > 0) ?? "Return and refund");
   const quantityHelp = useId();
   const [quantity, setQuantity] = useState("1");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const attempt = useRef<{ details: string; adjustmentId: string }>(null);
   const max = receiptAdjustmentLimit(status, mode);
   const count = Number(quantity);
   const credit = receiptCredit(line, status, mode, count);
   const valid = Number.isInteger(count) && count >= 1 && count <= max;
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!connection || busy || !valid) return;
     const note = String(new FormData(event.currentTarget).get("note") ?? "").trim();
-    const adjustmentId = id();
+    const details = JSON.stringify([mode, count, note]);
+    if (attempt.current?.details !== details) attempt.current = { details, adjustmentId: id() };
+    const { adjustmentId } = attempt.current;
+    setBusy(true);
+    setError("");
     try {
-      update(state => adjustReceipt(state, { receiptId: receipt.id, itemId: line.itemId, shopId: line.shopId, quantity: count, mode, note, adjustmentId }));
+      await connection.command({ kind: "adjust-receipt", adjustment: { receiptId: receipt.id, itemId: line.itemId, shopId: line.shopId, quantity: count, mode, note, adjustmentId } });
       close();
     } catch (reason) { setError((reason as Error).message); }
+    finally { setBusy(false); }
   };
   return <ModalFrame title="Return or refund" close={close}>
     <form onSubmit={submit}>
@@ -114,7 +124,7 @@ function AdjustmentDialog({ campaign, update, receipt, line, close }: PageProps 
       <div className="wp-form-actions">
         <div className="wp-action-spacer"/>
         <Action secondary onClick={close}>Cancel</Action>
-        <Action type="submit" disabled={!valid}>Record {mode === "Refund only" ? "refund" : mode === "Return only" ? "return" : "return and refund"}</Action>
+        <Action type="submit" disabled={busy || !valid}>{busy ? "Saving…" : `Record ${mode === "Refund only" ? "refund" : mode === "Return only" ? "return" : "return and refund"}`}</Action>
       </div>
     </form>
   </ModalFrame>;

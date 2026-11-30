@@ -19,7 +19,6 @@ import type { Role } from "./workspace";
 import { TREASURY, WIKI, WIKI_MAIN_PAGE_EDITOR } from "./navigation";
 
 type Props = PageProps & Role & {
-  commitCommerce?: PageProps["update"];
   editCharacter: (character?: Character) => void;
   editCombatant: (combatant?: Combatant) => void;
   openSettings: () => void;

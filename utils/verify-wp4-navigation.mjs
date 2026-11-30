@@ -4,9 +4,7 @@ import { createServer } from "vite";
 const vite=await createServer({configFile:false,envFile:false,root:process.cwd(),appType:"custom",server:{middlewareMode:true},optimizeDeps:{noDiscovery:true,include:[]}});
 try {
   const navigation=await vite.ssrLoadModule("/src/wp4/navigation.ts");
-  const sessions=await vite.ssrLoadModule("/src/wp4/session.ts");
   const model=await vite.ssrLoadModule("/src/wp4/model.ts");
-  const appearance=await vite.ssrLoadModule("/src/wp4/appearance.ts");
   const calendar=await vite.ssrLoadModule("/src/wp4/campaign-calendar.ts");
   const moon=await vite.ssrLoadModule("/src/wp4/moon-phase.ts");
   assert.deepEqual(navigation.mainSections.map(s=>s.label),["Interface","Personal Files","Wiki","Combat","Commerce","Map","DM Area"]);
@@ -27,18 +25,6 @@ try {
   assert(navigation.isDMPath("/interface/dm-area/receipts"));
   assert(!navigation.isDMPath("/interface/commerce/treasury"));
 
-  const values=new Map([["inet-session-token","original-session"]]);
-  const accessed=[];
-  const storage={getItem:key=>{accessed.push(key);return values.get(key)??null;},setItem:(key,value)=>{accessed.push(key);values.set(key,value);},removeItem:key=>{accessed.push(key);values.delete(key);}};
-  assert.equal(sessions.readSession(storage),null);
-  assert.throws(()=>sessions.startSession(storage,""));
-  sessions.startSession(storage,"dm");assert(sessions.sessionIsValid(sessions.readSession(storage),[]));
-  sessions.startSession(storage,"player-a");assert(sessions.sessionIsValid(sessions.readSession(storage),["player-a"]));
-  assert(!sessions.sessionIsValid(sessions.readSession(storage),[]));
-  sessions.endSession(storage);assert.equal(sessions.readSession(storage),null);
-  values.set(sessions.SESSION_KEY,"invalid");assert.equal(sessions.readSession(storage),null);
-  assert(accessed.every(key=>key===sessions.SESSION_KEY));assert.equal(values.get("inet-session-token"),"original-session");
-
   const campaign=model.newCampaign();const character={...model.newCharacter(),id:"player-a",name:"Test profile",profileSubtitle:"Travels the north road"};campaign.characters.push(character);
   campaign.dmProfileSubtitle="Keeps the campaign log";
   campaign.lore.push({id:"main-page",title:"Campaign welcome",category:"Lore",body:"Start with the field guide."},
@@ -47,22 +33,22 @@ try {
   campaign.notices.push({id:"news-old",title:"Earlier notice",date:"2026-11-01",category:"News",body:"Earlier news text"},{id:"news-new",title:"Latest notice",date:"2026-11-28",category:"News",body:"Latest news text"});
   campaign.sessions.push({id:"session-old",title:"Earlier session",date:"2026-11-01",body:"Earlier session notes"},{id:"session-new",title:"Latest session",date:"2026-11-28",body:"Latest session notes"});
   campaign.calendar.date="2026-11-28";campaign.calendarEvents.push({id:"event-a",title:"Planned session",date:"2026-11-28",type:"Session",notes:"",sessionId:"session-new"});
-  const local=new Map([[model.STORAGE_KEY,JSON.stringify(campaign)]]);const tab=new Map();
-  const memory=map=>({getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)});
-  globalThis.window={localStorage:memory(local),sessionStorage:memory(tab)};
-  const {renderApplication}=await vite.ssrLoadModule("/utils/wp4-render-fixture.tsx");
+  const serialized = JSON.stringify(campaign);
+  const probeBrowserStorage = () => { throw new Error("Rendering must not read browser storage"); };
+  globalThis.window={get localStorage(){return probeBrowserStorage()},get sessionStorage(){return probeBrowserStorage()}};
+  const {renderApplication: render}=await vite.ssrLoadModule("/utils/wp4-render-fixture.tsx");
+  let profileId = "";
+  const renderApplication = route => render(route, profileId ? { campaign, profileId, revision: 1, settings: {}, partyBalance: 0 } : null);
   const originalError=console.error;console.error=(...args)=>{if(!String(args[0]).includes("useLayoutEffect does nothing on the server"))originalError(...args);};
   try {
-    local.set(model.STORAGE_KEY,JSON.stringify(model.newCampaign()));
-    let html=renderApplication("/");assert(html.includes("Select profile"));assert(html.includes("Enter the campaign"));assert(!html.includes("Open Commerce"));
+    let html=renderApplication("/");assert(html.includes("Access code"));assert(html.includes("Enter the campaign"));assert(!html.includes("Open Commerce"));
     for (const removed of ["Profile register","Campaign records","The campaign book","❧","Field notes","No player profiles yet","Local profiles on this browser","wp-book-folio"]) {
       assert(!html.includes(removed),`Login must omit ${removed}`);
     }
-    local.set(model.STORAGE_KEY,JSON.stringify(campaign));
     assert(html.includes("Blackthorn by John Henry Dearle, 1892"));assert(html.includes("No Known Copyright Restrictions"));
     assert(html.includes("wp-foldout-vine"));assert(html.includes("/wp4-assets/licenses/IM-Fell-English-OFL.txt"));
-    sessions.startSession(window.sessionStorage,"dm");
-    html=renderApplication("/");assert(html.includes("Enter the campaign"),"The starting URL must remain the login page even with an existing local session");
+    profileId = "dm";
+    html=renderApplication("/");assert(html.includes("Enter the campaign"),"The starting URL must let a signed-in profile continue");
     assert(html.includes("Keeps the campaign log"));
     html=renderApplication("/interface");
     assert(html.includes("wp-briar-layout"));assert(html.includes("wp-foldout-vine"));assert(html.includes("Blackthorn by John Henry Dearle, 1892"));
@@ -95,7 +81,7 @@ try {
       html=renderApplication(path);
       assert(!/href="[^"]*\/\b(?:quests|workshop)\b/.test(html),`${path} must keep the retired tools out of navigation`);
     }
-    sessions.startSession(window.sessionStorage,"player-a");
+    profileId = "player-a";
     html=renderApplication("/interface");assert(!html.includes('aria-label="Open DM Area"'));assert(html.includes("Test profile"));
     html=renderApplication("/");assert(html.includes("Travels the north road"));
     html=renderApplication("/interface/customization");assert(html.includes("Edit login subtitle"));
@@ -103,8 +89,8 @@ try {
     html=renderApplication(navigation.WIKI_MAIN_PAGE_EDITOR);assert(html.includes("DM profile required"));
     html=renderApplication("/interface/dm-area");assert(html.includes("DM profile required"));
     html=renderApplication("/interface/personal-files");assert(html.includes("Test profile"));assert(html.includes("Hit points"));
-    sessions.endSession(window.sessionStorage);html=renderApplication("/interface/commerce");assert(!html.includes("Shop Directory"),"Deep links must not display campaign tools before profile login");
+    profileId = "";html=renderApplication("/interface/commerce");assert(!html.includes("Shop Directory"),"Deep links must not display campaign tools before profile login");
   } finally { console.error=originalError; }
-  assert.equal(local.get(model.STORAGE_KEY),JSON.stringify(campaign),"Navigation and login must not rewrite campaign data");
-  console.log("WP4 navigation checks passed: login entry, local sessions, main-site section order, nested tools, redirects, DM views, and campaign preservation.");
+  assert.equal(JSON.stringify(campaign),serialized,"Navigation and login must not rewrite campaign data");
+  console.log("WP4 navigation checks passed: sign-in entry, main-site section order, nested tools, redirects, DM views, and campaign preservation.");
 }finally{await vite.close();}

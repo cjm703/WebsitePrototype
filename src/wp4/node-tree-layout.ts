@@ -1,4 +1,4 @@
-import { talentPrerequisites, type NodeLink, type NodePosition, type Talent } from "./campaign-model";
+import { talentPrerequisites, type NodeLink, type NodePosition, type Talent } from "./campaign-model.ts";
 
 export const nodeWidth = 154;
 export const nodeHeight = 80;

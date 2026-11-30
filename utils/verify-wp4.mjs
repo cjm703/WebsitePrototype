@@ -24,7 +24,7 @@ assert.match(fs.readFileSync("public/wp4-assets/licenses/ASSET-CREDITS.txt","utf
 const vite = await createServer({ configFile: false, envFile: false, root, appType: "custom", server: { middlewareMode: true }, optimizeDeps: { noDiscovery: true, include: [] } });
 try {
   const model = await vite.ssrLoadModule("/src/wp4/model.ts");
-  const { loadCampaign, saveCampaign } = await vite.ssrLoadModule("/src/wp4/storage.ts");
+  const { readBrowserBackup } = await vite.ssrLoadModule("/src/wp4/legacy-backup.ts");
   const fresh = model.newCampaign();
   for (const key of ["characters", "quests", "lore", "places", "sessions"]) assert.deepEqual(fresh[key], [], `${key} must start empty`);
   assert.deepEqual(fresh.encounter.combatants, []);
@@ -34,13 +34,10 @@ try {
   const legacy = JSON.stringify([{ id: "existing-player", name: "Original campaign player" }]);
   const values = new Map([["inet-players", legacy], ["inet-session-token", "original-session"]]);
   const accessed = [];
-  const storage = { getItem(key) { accessed.push(key); return values.get(key) ?? null; }, setItem(key, value) { accessed.push(key); values.set(key, value); } };
-  assert.deepEqual(loadCampaign(storage).campaign, fresh);
-  assert.equal(saveCampaign(storage, fresh), null);
-  assert(accessed.every(key => key === model.STORAGE_KEY), "Only the WP4 key may be accessed");
+  const storage = { getItem(key) { accessed.push(key); return values.get(key) ?? null; }, get length() { return values.size; }, key(index) { return Array.from(values.keys())[index]; } };
+  assert.throws(() => readBrowserBackup(storage), /no earlier WP4 campaign/);
   assert.equal(values.get("inet-players"), legacy);
   assert.equal(values.get("inet-session-token"), "original-session");
-  assert.deepEqual(loadCampaign(storage).campaign, fresh);
 
   const populated = model.newCampaign();
   const character = model.newCharacter(); character.name = "Test knight";
@@ -50,12 +47,17 @@ try {
   populated.places.push({ id: "p1", name: "Test keep", kind: "Fortress", notes: "", x: 50, y: 60 });
   populated.sessions.push({ id: "s1", title: "Test session", date: "2026-11-28", body: "We set out" });
   assert.deepEqual(model.parseCampaign(JSON.parse(JSON.stringify(populated))), populated);
+  values.set(model.STORAGE_KEY, JSON.stringify(populated));
+  values.set(`wonderland-project-4:appearance:v1:${character.id}`, JSON.stringify({ mode: "dark" }));
+  values.set(`wonderland-project-4:commerce-cart:v1:${character.id}`, JSON.stringify([{ shopId: "", itemId: "item", quantity: 1 }]));
+  const backup = readBrowserBackup(storage);
+  assert.deepEqual(backup.campaign, populated);
+  assert.deepEqual(backup.settings.map(row => row.setting), ["appearance", "commerce-cart"]);
+  assert(accessed.every(key => key.startsWith("wonderland-project-4:")), "Only WP4 data may be imported");
   for (const bad of [null, [], {}, JSON.parse(legacy), { ...fresh, version: 2 }, { ...fresh, characters: [{ ...character, hp: -1 }] }, { ...fresh, characters: [{ ...character, maxHp: Infinity }] }, { ...fresh, places: [{ ...populated.places[0], x: 101 }] }, { ...fresh, quests: [{ ...populated.quests[0], status: "Unknown" }] }, { ...fresh, sessions: [{ ...populated.sessions[0], date: "yesterday" }] }, { ...fresh, lore: [populated.lore[0], populated.lore[0]] }, { ...fresh, encounter: { ...fresh.encounter, activeId: "missing" } }]) assert.throws(() => model.parseCampaign(bad), /valid WP4/);
   values.set(model.STORAGE_KEY, "not json");
-  assert(loadCampaign(storage).error);
+  assert.throws(() => readBrowserBackup(storage), SyntaxError);
   assert.equal(values.get(model.STORAGE_KEY), "not json", "Corrupt saved content must be preserved");
-  assert(saveCampaign({ setItem() { throw new Error("QuotaExceededError"); } }, fresh));
-  assert(loadCampaign({ getItem() { throw new Error("SecurityError"); } }).error);
 
   const actors = [{ id: "slow", name: "Slow", initiative: 3, hp: 10, maxHp: 10 }, { id: "fast", name: "Fast", initiative: 18, hp: 10, maxHp: 10 }];
   let encounter = { round: 1, activeId: null, combatants: actors };
@@ -75,7 +77,9 @@ try {
     assert(filename.startsWith(path.join(root, "src", "wp4") + path.sep));
     if (!/\.tsx?$/.test(filename)) return;
     const source = fs.readFileSync(filename, "utf8");
-    assert.doesNotMatch(source, /\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|supabase|inet-session|initial-data|app-store/);
+    assert.doesNotMatch(source, /\bXMLHttpRequest\b|\bWebSocket\b|inet-session|initial-data|app-store|(?:localStorage|sessionStorage)\.(?:setItem|removeItem)/);
+    if (path.basename(filename) === "cloud-api.ts") assert.match(source, /\bfetch\s*\(CLOUD_PATH/);
+    else assert.doesNotMatch(source, /\bfetch\s*\(/);
     const ast = parse(source, { sourceType: "module", plugins: ["typescript", "jsx"] });
     for (const statement of ast.program.body) {
       if (statement.type !== "ImportDeclaration") continue;
@@ -98,11 +102,14 @@ try {
   const wp4Route = vercel.rewrites.findIndex(r => r.source === "/wp4/:path*");
   const fallback = vercel.rewrites.findIndex(r => r.source === "/(.*)" && !r.has && r.destination === "/index.html");
   assert(wp4Route >= 0 && wp4Route < fallback);
+  const cloudRoute = vercel.rewrites.findIndex(r => r.source === "/wp4/api" && r.destination.endsWith("/functions/v1/wp4"));
+  assert(cloudRoute >= 0 && cloudRoute < wp4Route);
   assert.equal(vercel.rewrites[wp4Route].destination, "/wp4/index.html");
   const wp4Host = rule => rule.has?.some(condition => condition.type === "host" && condition.value === "wp4.voltengraad.com");
   const subdomainFallback = vercel.rewrites.findIndex(rule => wp4Host(rule) && rule.source === "/(.*)" && rule.destination === "/wp4/index.html");
   const mainApi = vercel.rewrites.findIndex(rule => rule.source === "/api/inet-server/:path*");
   assert(subdomainFallback >= 0 && subdomainFallback < mainApi && mainApi < fallback);
+  assert(cloudRoute < subdomainFallback);
   const subdomainRedirect = vercel.redirects.find(rule => wp4Host(rule));
   assert.equal(subdomainRedirect?.destination, "/wp4/");
   const matchesRedirect = new RegExp(`^${subdomainRedirect.source}$`);

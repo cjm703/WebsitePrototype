@@ -1,5 +1,5 @@
-import type { Campaign, Character, Place } from "./model";
-import { CALENDAR_NAME_MAX_LENGTH, DEFAULT_CALENDAR_NAMES, MONTHS_PER_YEAR, readCalendarDate, type CalendarNames } from "./campaign-calendar";
+import type { Campaign, Character, Place } from "./model.ts";
+import { CALENDAR_NAME_MAX_LENGTH, DEFAULT_CALENDAR_NAMES, MONTHS_PER_YEAR, readCalendarDate, type CalendarNames } from "./campaign-calendar.ts";
 
 export type Item = { id: string; name: string; category: string; rarity: string; description: string; price: number; weight: number; stock: number; damage: string; armor: number; shopId: string; effectId?: string; imageId?: string };
 export type Ability = { id: string; name: string; kind: string; cost: string; range: string; description: string; roll?: string; imageId?: string };

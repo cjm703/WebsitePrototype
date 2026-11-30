@@ -194,20 +194,16 @@ try {
   const structuredArticle={...trained.lore[0],blocks,body:wiki.wikiPlainBody(blocks)};
   assert.deepEqual(base.parseCampaign({...trained,lore:[structuredArticle]}).lore[0],structuredArticle);
   assert.throws(()=>base.parseCampaign({...trained,lore:[{...structuredArticle,blocks:[blocks[0],blocks[0]]}]}),/not a valid WP4/);
-  const bucket=new Map();
-  const storage={getItem:key=>bucket.get(key)??null,setItem:(key,value)=>bucket.set(key,value)};
   const draft={...structuredArticle,title:"Draft changes"};
-  revisions.saveWikiDraft(storage,draft);
-  assert.deepEqual(revisions.loadWikiDraft(storage,draft.id,trained.lore),draft);
+  assert.deepEqual(revisions.recoverWikiDraft({article:draft},draft.id,trained.lore),draft);
   const newArticleDraft={...revisions.emptyArticle(),title:"Untitled lore"};
   const mainPageDraft={...revisions.emptyArticle(),title:"Campaign welcome"};
-  revisions.saveWikiDraft(storage,newArticleDraft);
-  revisions.saveWikiDraft(storage,mainPageDraft,{mainPage:true});
-  assert.deepEqual(revisions.loadWikiDraft(storage,"",trained.lore),newArticleDraft);
-  assert.deepEqual(revisions.loadWikiDraft(storage,"",trained.lore,true),mainPageDraft);
+  assert.notEqual(revisions.wikiDraftKey(""),revisions.wikiDraftKey("",true));
+  assert.deepEqual(revisions.recoverWikiDraft({article:newArticleDraft},"",trained.lore),newArticleDraft);
+  assert.deepEqual(revisions.recoverWikiDraft({article:mainPageDraft},"",trained.lore),mainPageDraft);
   let published=revisions.publishWikiArticle(trained,draft);
   assert.equal(published.wikiVersions[0].article.title,"Test article");
-  assert.equal(revisions.loadWikiDraft(storage,draft.id,published.lore),undefined);
+  assert.equal(revisions.recoverWikiDraft({article:draft},draft.id,published.lore),undefined);
   published=revisions.publishWikiArticle(published,published.wikiVersions[0].article);
   assert.equal(published.lore[0].title,"Test article");
   assert.equal(published.wikiVersions[0].article.title,"Draft changes");
@@ -256,7 +252,7 @@ try {
     "interface/dm-area":"Administration",
     "interface/dm-area/players":"Archived profiles",
     "interface/dm-area/receipts":"Purchase receipts",
-    "interface/dm-area/status":"Browser storage",
+    "interface/dm-area/status":"Supabase",
     "interface/dm-area/library":"Status effects",
     "interface/dm-area/cards":"New card",
     "interface/dm-area/images":"Image library",

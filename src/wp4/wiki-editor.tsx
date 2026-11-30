@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ChevronDown, ChevronUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import { LORE_CATEGORIES, id, type Campaign, type Lore, type WikiVersion } from "./model";
@@ -6,8 +6,9 @@ import { WIKI, WIKI_STUDIO, wikiArticlePath, wikiEditPath } from "./navigation";
 import { Action, EditorDialog, EmptyState, ModalFrame, Notice, localDate, type PageProps } from "./ui";
 import { ArticleHeading, WikiArticleLayout, WikiBlockContent } from "./wiki-article";
 import { WIKI_BLOCKS, articleBlocks, newWikiBlock, wikiBlockLimit, wikiBlockName, wikiPlainBody, type WikiBlock, type WikiBlockType, type WikiFact } from "./wiki-blocks";
-import { emptyArticle, loadWikiDraft, publishWikiArticle, removeWikiDraft, saveWikiDraft, wikiHistoryLimit } from "./wiki-persistence";
+import { emptyArticle, publishWikiArticle, recoverWikiDraft, wikiDraftKey, wikiHistoryLimit } from "./wiki-persistence";
 import { FilterSelect, IndexButton, SubTabs, choicesFrom, optionList } from "./workspace";
+import { useWP4Cloud } from "./cloud-context";
 
 const blockDragType = "application/x-wp4-wiki-block";
 const blockMoveType = "application/x-wp4-wiki-move";
@@ -21,19 +22,39 @@ export function WikiEditor({ editMainPage = false, ...props }: PageProps & { edi
   const articleId = editMainPage ? props.campaign.wikiMainPageId : entryId;
   const entry = props.campaign.lore.find(row => row.id === articleId);
   if (!editMainPage && !entry && entryId !== "new") return <EmptyState title="Article not found"><Link className="wp-inline-link" to={WIKI_STUDIO}>Open Wiki Studio</Link></EmptyState>;
-  return <DraftEditor key={entryId} {...props} entry={entry} createMainPage={editMainPage && !entry} justPublished={Boolean(location.state?.published)}/>;
+  return <DraftLoader key={editMainPage ? "main-page" : `article:${entryId}`} {...props} entry={entry}
+    createMainPage={editMainPage && !entry} justPublished={Boolean(location.state?.published)}/>;
 }
 
-function DraftEditor({ campaign, update, entry, createMainPage, justPublished }: PageProps & { entry?: Lore; createMainPage: boolean; justPublished: boolean }) {
+type DraftProps = PageProps & { entry?: Lore; createMainPage: boolean; justPublished: boolean };
+
+function DraftLoader(props: DraftProps) {
+  const { connection } = useWP4Cloud();
+  const [draft, setDraft] = useState<unknown>(connection ? undefined : null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const setting = wikiDraftKey(props.entry?.id ?? "", props.createMainPage);
+  useEffect(() => {
+    let mounted = true;
+    connection?.getSetting(setting).then(value => {
+      if (mounted) setDraft(value ?? null);
+    }).catch(reason => { if (mounted) setError((reason as Error).message); });
+    return () => { mounted = false; };
+  }, [connection, setting, retry]);
+  if (error) return <Notice>{error} <Action secondary onClick={() => { setError(""); setRetry(value => value + 1); }}>Try again</Action></Notice>;
+  if (draft === undefined) return <p className="wp-help" role="status">Loading draft…</p>;
+  return <DraftEditor {...props} savedDraft={draft}/>;
+}
+
+function DraftEditor({ campaign, update, entry, createMainPage, justPublished, savedDraft }: DraftProps & { savedDraft: unknown }) {
   const navigate = useNavigate();
+  const { connection, pending, error } = useWP4Cloud();
   const draftId = entry?.id ?? "";
+  const setting = wikiDraftKey(draftId, createMainPage);
   const isMainPage = createMainPage || Boolean(entry && campaign.wikiMainPageId === entry.id);
   const publishedMessage = isMainPage ? "Main page published." : "Article published.";
   const initialArticle = entry ?? { ...emptyArticle(), title: createMainPage ? "Main Page" : "" };
-  const [loaded] = useState(() => {
-    try { return loadWikiDraft(window.localStorage, draftId, campaign.lore, createMainPage); }
-    catch { return undefined; }
-  });
+  const [loaded] = useState(() => recoverWikiDraft(savedDraft, draftId, campaign.lore));
   const [draft, setDraft] = useState(() => toDraft(loaded ?? initialArticle));
   const draftRef = useRef(draft);
   const blocks = draft.blocks;
@@ -41,7 +62,8 @@ function DraftEditor({ campaign, update, entry, createMainPage, justPublished }:
   const [mode, setMode] = useState("Edit");
   const [inspector, setInspector] = useState(blocks.length ? "Block" : "Article");
   const [notice, setNotice] = useState(justPublished ? publishedMessage : "");
-  const [draftStatus, setDraftStatus] = useState(loaded ? "Draft restored" : "");
+  const [draftStatus, setDraftStatus] = useState(loaded ? "restored" : "");
+  const [publishing, setPublishing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -52,12 +74,8 @@ function DraftEditor({ campaign, update, entry, createMainPage, justPublished }:
     draftRef.current = next;
     setDraft(next);
     setNotice("");
-    try {
-      saveWikiDraft(window.localStorage, next, { mainPage: createMainPage });
-      setDraftStatus("Draft saved on this device");
-    } catch {
-      setDraftStatus("Draft could not be saved");
-    }
+    connection?.setSetting(setting, { article: next });
+    setDraftStatus("edited");
   };
   const patch = (values: Partial<Lore>) => changeDraft(row => ({ ...row, ...values, blocks: row.blocks }));
   const changeBlocks = (change: (rows: WikiBlock[]) => WikiBlock[]) => changeDraft(row => ({ ...row, blocks: change(row.blocks) }));
@@ -102,7 +120,8 @@ function DraftEditor({ campaign, update, entry, createMainPage, justPublished }:
       move(moving, before ? others.findIndex(row => row.id === before) : others.length);
     }
   };
-  const publish = () => {
+  const publish = async () => {
+    if (!connection || publishing) return;
     const article = draftRef.current;
     const title = article.title.trim();
     if (!title) { setMode("Edit"); showInspector("Article"); setNotice("Enter an article title."); return; }
@@ -110,19 +129,24 @@ function DraftEditor({ campaign, update, entry, createMainPage, justPublished }:
       ...article, id: article.id || id(), title, subtitle: article.subtitle?.trim(), summary: article.summary?.trim(),
       body: wikiPlainBody(article.blocks), created: article.created || article.updated || localDate(), updated: localDate(),
     };
-    update(state => {
-      const published = publishWikiArticle(state, record);
-      return createMainPage ? { ...published, wikiMainPageId: record.id } : published;
-    });
-    // A successful publication supersedes this draft on load. If writing the campaign fails, the draft remains recoverable.
-    try { saveWikiDraft(window.localStorage, { ...record, id: draftId }, { publishedId: record.id, mainPage: createMainPage }); }
-    catch { /* Campaign storage reports any failure to save the published article. */ }
     const next = toDraft(record);
     draftRef.current = next;
     setDraft(next);
-    setDraftStatus("");
-    setNotice(publishedMessage);
-    if (!entry && !createMainPage) navigate(wikiEditPath(record.id), { replace: true, state: { published: true } });
+    setPublishing(true);
+    try {
+      update(state => {
+        const published = publishWikiArticle(state, record);
+        return createMainPage ? { ...published, wikiMainPageId: record.id } : published;
+      });
+      connection.setSetting(setting, { article: { ...record, id: draftId }, publishedId: record.id });
+      await connection.saveNow();
+      if (draftRef.current === next) {
+        setDraftStatus("");
+        setNotice(publishedMessage);
+        if (!entry && !createMainPage) navigate(wikiEditPath(record.id), { replace: true, state: { published: true } });
+      }
+    } catch (reason) { setNotice((reason as Error).message); }
+    finally { setPublishing(false); }
   };
   return <>
     <div className="wp-wiki-editor-toolbar">
@@ -133,11 +157,11 @@ function DraftEditor({ campaign, update, entry, createMainPage, justPublished }:
         {entry && <Action secondary onClick={() => setHistoryOpen(true)}>Version history</Action>}
       </div>
       <SubTabs label="Editor views" options={editorModes} value={mode} onChange={setMode}/>
-      <Action onClick={publish}>Publish</Action>
+      <Action disabled={publishing} onClick={() => { void publish(); }}>{publishing ? "Publishing…" : "Publish"}</Action>
     </div>
     {notice && <Notice>{notice}</Notice>}
     {draftStatus && <div className="wp-wiki-draft-status">
-      <span role="status">{draftStatus}</span>
+      <span role="status">{draftStatus === "restored" ? "Draft restored" : error ? "Draft waiting to save" : pending ? "Saving draft…" : "Draft saved to Supabase"}</span>
       <button type="button" className="wp-text-button" onClick={() => setDiscarding(true)}>Discard draft</button>
     </div>}
     {mode === "Player Preview" && <WikiArticleLayout entry={draft} campaign={campaign} preview/>}
@@ -200,14 +224,12 @@ function DraftEditor({ campaign, update, entry, createMainPage, justPublished }:
         places: state.places.map(row => row.loreId === entry.id ? { ...row, loreId: "" } : row),
         investigations: state.investigations.map(row => ({ ...row, clues: row.clues.map(clue => clue.linkedId === entry.id ? { ...clue, linkedId: "" } : clue) })),
       }));
-      try {
-        removeWikiDraft(window.localStorage, entry.id);
-        if (isMainPage) removeWikiDraft(window.localStorage, "", true);
-      } catch { /* The article has already been removed from the campaign. */ }
+      connection?.setSetting(wikiDraftKey(entry.id), null);
+      if (isMainPage) connection?.setSetting(wikiDraftKey("", true), null);
       navigate(WIKI_STUDIO);
     }}><p className="wp-preserve-text wide">{entry.title}</p></EditorDialog>}
     {discarding && <EditorDialog title="Discard draft" fields={[]} submitLabel="Discard draft" close={() => setDiscarding(false)} save={() => {
-      removeWikiDraft(window.localStorage, draftId, createMainPage);
+      connection?.setSetting(setting, null);
       const next = toDraft(initialArticle);
       draftRef.current = next;
       setDraft(next);

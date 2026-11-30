@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowDown, ArrowRight, ArrowUp, BookOpen, Boxes, CalendarDays, Cog, Folder, Users } from "lucide-react";
-import { loadAppearance, saveAppearance } from "./appearance";
+import { normalizeAppearance, type Appearance } from "./appearance";
 import { AppearanceSettings } from "./appearance-page";
+import { useWP4Cloud } from "./cloud-context";
+import { SETTING } from "./cloud-model";
 import { armorClass, imageSource, putRecord, type CampaignImage, type CampaignTag, type GameScore, type Notice as CampaignNotice } from "./campaign-model";
 import { RecordGoldDialog } from "./economy-pages";
 import { id, type Character } from "./model";
 import { MANAGE_RECEIPTS, TREASURY } from "./navigation";
 import { InformationFiles } from "./personal-files";
-import { Action, EditorDialog, EmptyState, EntityManager, Metric, Notice, PageActions, Panel, SetupLink, dateLabel, localDate, type PageProps } from "./ui";
+import { Action, EditorDialog, EmptyState, EntityManager, Metric, ModalFrame, Notice, PageActions, Panel, SetupLink, dateLabel, localDate, type PageProps } from "./ui";
 import { FilterInput, FilterSelect, IndexButton, PERSONAL_PATH, SubTabs, Workspace, choicesFrom, matchesSearch, optionList } from "./workspace";
 
 const dmPath = "/interface/dm-area";
@@ -51,6 +53,7 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
   const [query, setQuery] = useState("");
   const [archive, setArchive] = useState(false);
   const [goldAccount, setGoldAccount] = useState("");
+  const [accessProfile, setAccessProfile] = useState<Character | null>(null);
   const active = tab === "Active profiles";
   const records = (active ? campaign.characters : campaign.archivedCharacters)
     .filter(row => matchesSearch(query, row.name, row.ancestry, row.calling));
@@ -73,6 +76,7 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
       {active && <Action onClick={() => edit()}>New player</Action>}
     </Panel>}>
       {character ? <Panel title={character.name} actions={active && <div className="wp-compact-actions">
+        <Action secondary onClick={() => setAccessProfile(character)}>Access code</Action>
         <Action secondary onClick={() => setGoldAccount(character.id)}>Record gold</Action>
         <Action secondary onClick={() => edit(character)}>Edit profile</Action>
       </div>}>
@@ -98,10 +102,11 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
           setSelected(character.id);
         }}>Restore profile</Action>}
       </Panel> : <EmptyState title={query ? "No matching profiles" : active ? "No players yet" : "No archived profiles"}>
-        {query ? "Try a different search." : active ? "Create a local profile to add players to the campaign." : "Archived players will appear here."}
+        {query ? "Try a different search." : active ? "Create a profile to add players to the campaign." : "Archived players will appear here."}
       </EmptyState>}
     </Workspace>
     {goldAccount && <RecordGoldDialog accountId={goldAccount} update={update} close={() => setGoldAccount("")}/>}
+    {accessProfile && <PlayerAccessDialog profile={accessProfile} close={() => setAccessProfile(null)}/>}
     {archive && character && <EditorDialog title="Archive profile" fields={[]} submitLabel="Archive profile" close={() => setArchive(false)} save={() => {
       update(state => {
         const current = state.characters.find(row => row.id === character.id);
@@ -119,16 +124,48 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
   </>;
 }
 
+function PlayerAccessDialog({ profile, close }: { profile: Character; close: () => void }) {
+  const { connection } = useWP4Cloud();
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [pending, setPending] = useState(false);
+  const issue = async () => {
+    if (!connection || pending) return;
+    setError("");
+    setPending(true);
+    try { setCode(await connection.issueCode(profile.id)); }
+    catch (failure) { setError((failure as Error).message); }
+    finally { setPending(false); }
+  };
+  return <ModalFrame title={`Access code for ${profile.name}`} close={close}>
+    <div className="wp-feature-modal-body">
+      {code ? <>
+        <label className="wp-field"><span>Player access code</span><input readOnly value={code} onFocus={event => event.target.select()}/></label>
+        <Action secondary onClick={async () => {
+          try { await navigator.clipboard.writeText(code); setCopied(true); }
+          catch { setError("Select and copy the access code."); }
+        }}>{copied ? "Copied" : "Copy code"}</Action>
+        <p className="wp-help">Share this code with the player so they can sign in.</p>
+      </> : <>
+        <p className="wp-preserve-text">A new code replaces any earlier code and signs this player out on their devices.</p>
+        <Action disabled={pending} onClick={() => { void issue(); }}>{pending ? "Generating…" : "Generate access code"}</Action>
+      </>}
+      {error && <p className="wp-form-error" role="alert">{error}</p>}
+    </div>
+  </ModalFrame>;
+}
+
 export function SystemStatus({ campaign, openSettings, status = "Available" }: PageProps & { openSettings: () => void; status?: StorageStatus }) {
   const bytes = new TextEncoder().encode(JSON.stringify(campaign)).length;
   return <>
     <Panel title="System status" actions={<Action secondary onClick={openSettings}>Open backups</Action>}>
       <div className="wp-feature-metrics">
-        <Metric label="Browser storage" value={status}/>
+        <Metric label="Supabase" value={status}/>
         <Metric label="Campaign size" value={bytes < 1024 ? `${bytes} bytes` : `${(bytes / 1024).toFixed(1)} KB`}/>
         <Metric label="Backup format" value={`WP4 v${campaign.version}`}/>
       </div>
-      <p className="wp-help">Campaign records are shared by WP4 profiles in this browser.</p>
+      <p className="wp-help">Campaign records sync through Supabase.</p>
     </Panel>
     <Panel title="Campaign records">
       <dl className="wp-workspace-details">
@@ -256,15 +293,24 @@ export function ManageAppearance({ campaign }: PageProps) {
 }
 
 function ProfileAppearance({ profile }: { profile: Character }) {
-  const [appearance, setAppearance] = useState(() => loadAppearance(profile.id));
-  const [status, setStatus] = useState("");
-  return <>
-    {status && <Notice>{status}</Notice>}
-    <AppearanceSettings profileLink={false} profileName={profile.name} appearance={appearance} change={value => {
-      setAppearance(value);
-      setStatus(saveAppearance(value, profile.id) || "");
-    }}/>
-  </>;
+  const { connection } = useWP4Cloud();
+  const [appearance, setAppearance] = useState<Appearance | null>(null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let mounted = true;
+    connection?.getSetting(SETTING.appearance, profile.id).then(value => {
+      if (mounted) setAppearance(normalizeAppearance(value as Partial<Appearance> | null));
+    }).catch(failure => { if (mounted) setError((failure as Error).message); });
+    return () => { mounted = false; };
+  }, [connection, profile.id, retry]);
+  if (error) return <Panel title="Display settings"><p className="wp-form-error" role="alert">{error}</p>
+    <Action secondary onClick={() => { setError(""); setRetry(value => value + 1); }}>Try again</Action></Panel>;
+  if (!appearance) return <p className="wp-help" role="status">Loading display settings…</p>;
+  return <AppearanceSettings profileLink={false} profileName={profile.name} appearance={appearance} change={value => {
+    setAppearance(value);
+    connection?.setSetting(SETTING.appearance, value, profile.id);
+  }}/>;
 }
 
 export function ArcadeManager({ campaign, update }: PageProps) {

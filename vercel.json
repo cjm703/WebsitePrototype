@@ -47,6 +47,10 @@
   ],
   "rewrites": [
     {
+      "source": "/wp4/api",
+      "destination": "https://fkfwnkbzgktvhdbybgrw.supabase.co/functions/v1/wp4"
+    },
+    {
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "wp4.voltengraad.com" }],
       "destination": "/wp4/index.html"

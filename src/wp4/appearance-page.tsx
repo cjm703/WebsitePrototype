@@ -48,6 +48,6 @@ export function AppearanceSettings({ appearance, change, profileName, profileLin
       })}/><span>{colors[key].toUpperCase()}</span>
     </label>)}</div>
     <Action secondary onClick={() => change({ ...appearance, [appearance.mode]: { ...DEFAULT_COLORS[appearance.mode] } })}>Reset {appearance.mode} colors</Action>
-    <p className="wp-help">Display settings save for this profile on this browser, separately from your campaign.</p>
+    <p className="wp-help">Display settings follow this profile across devices.</p>
   </section>;
 }

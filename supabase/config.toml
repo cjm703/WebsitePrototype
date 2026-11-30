@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.system-status]
 verify_jwt = false
+
+[functions.wp4]
+verify_jwt = false

@@ -1,5 +1,5 @@
-import { newExtras, parseExtras, type CampaignExtras } from "./campaign-model";
-import { validWikiBlocks, validWikiFacts, type WikiBlock, type WikiFact } from "./wiki-blocks";
+import { newExtras, parseExtras, type CampaignExtras } from "./campaign-model.ts";
+import { validWikiBlocks, validWikiFacts, type WikiBlock, type WikiFact } from "./wiki-blocks.ts";
 
 export const STORAGE_KEY = "wonderland-project-4:campaign:v1";
 export const ATTRIBUTES = ["STR", "AGI", "CON", "KNOW", "WIS", "WILL"] as const;
