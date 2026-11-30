@@ -1,6 +1,12 @@
 {
   "headers": [
     {
+      "source": "/wp4/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
       "source": "/",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
@@ -36,6 +42,8 @@
       "source": "/api/inet-server/:path*",
       "destination": "https://fkfwnkbzgktvhdbybgrw.supabase.co/functions/v1/make-server-8a5950b5/:path*"
     },
+    { "source": "/wp4", "destination": "/wp4/index.html" },
+    { "source": "/wp4/:path*", "destination": "/wp4/index.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
+    "test:wp4": "node utils/verify-wp4.mjs && node utils/verify-wp4-campaign.mjs && node utils/verify-wp4-navigation.mjs && node utils/verify-wp4-calendar.mjs",
     "build": "vite build",
     "dev": "vite",
     "check:dead-jsx": "node utils/remove-dead-jsx.mjs",
@@ -16,7 +17,7 @@
     "test:interface-stickers": "node utils/verify-interface-stickers.mjs",
     "test:office-signals": "node utils/verify-office-signals.mjs",
     "test:evidence-board": "node utils/verify-evidence-board.mjs",
-    "check": "npm run check:dead-jsx && npm run check:deps && npm run test:repairs && npm run build",
+    "check": "npm run check:dead-jsx && npm run check:deps && npm run test:repairs && npm run test:wp4 && npm run build",
     "supabase:db:push": "supabase db push",
     "supabase:functions:deploy": "supabase functions deploy make-server-8a5950b5"
   },

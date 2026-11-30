@@ -1,0 +1,29 @@
+import { Link } from "react-router";
+import { ArrowRight, Check, Moon, Sun } from "lucide-react";
+import { DEFAULT_COLORS, type Appearance, type ModeColors } from "./appearance";
+import { Action } from "./ui";
+
+const labels: Record<keyof ModeColors, string> = { accent: "Accent", background: "Page background", panel: "Panel background", text: "Text" };
+
+export function AppearanceSettings({ appearance, change, profileName, profileLink = true }: {
+  appearance: Appearance; change: (value: Appearance) => void; profileName: string; profileLink?: boolean;
+}) {
+  const colors = appearance[appearance.mode];
+  return <section className="wp-panel wp-appearance-panel">
+    <p>Display settings for <strong>{profileName}</strong>. {profileLink && <Link className="wp-inline-link" to="/">Change profile <ArrowRight size={14}/></Link>}</p>
+    <h2>Display mode</h2><p>Choose light or dark. Each mode keeps its own colors.</p>
+    <div className="wp-mode-buttons" role="group" aria-label="Display mode">
+      {(["light", "dark"] as const).map(mode => <button type="button" key={mode} aria-pressed={appearance.mode === mode} onClick={() => change({ ...appearance, mode })}>
+        {mode === "light" ? <Sun size={20}/> : <Moon size={20}/>}<span>{mode === "light" ? "Light" : "Dark"}</span>{appearance.mode === mode && <Check size={16}/>}
+      </button>)}
+    </div>
+    <h2>Colors</h2><p>These settings apply to {appearance.mode} mode.</p>
+    <div className="wp-mode-colors">{(Object.keys(labels) as (keyof ModeColors)[]).map(key => <label className="wp-color-field" key={key}>
+      <span>{labels[key]}</span><input type="color" value={colors[key]} onChange={event => change({
+        ...appearance, [appearance.mode]: { ...colors, [key]: event.target.value },
+      })}/><span>{colors[key].toUpperCase()}</span>
+    </label>)}</div>
+    <Action secondary onClick={() => change({ ...appearance, [appearance.mode]: { ...DEFAULT_COLORS[appearance.mode] } })}>Reset {appearance.mode} colors</Action>
+    <p className="wp-help">Display settings save for this profile on this browser, separately from your campaign.</p>
+  </section>;
+}

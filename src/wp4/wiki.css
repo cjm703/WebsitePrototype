@@ -1,0 +1,133 @@
+.wp-wiki-search-bar, .wp-wiki-editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 11px;
+  flex-wrap: wrap;
+  margin-bottom: 13px;
+}
+.wp-wiki-search-bar .wp-search { margin: 0; flex: 1 1 17rem; min-width: 0; }
+.wp-wiki-navigation { display: flex; flex-wrap: wrap; gap: 3px 10px; border-bottom: 1px solid var(--wp-outline); margin-bottom: 18px; }
+.wp-wiki-navigation > a { border-bottom: 2px solid transparent; padding: 8px 10px; color: var(--wp-muted-text); font-size: .9375rem; }
+.wp-wiki-navigation > a[aria-current="page"] { border-bottom-color: var(--wp-user-accent); color: var(--wp-user-accent); }
+.wp-wiki-navigation > a:hover, .wp-wiki-category-list button:hover { background: var(--wp-surface); }
+.wp-wiki-catalog { display: grid; grid-template-columns: minmax(0, 1fr) minmax(155px, 23%); gap: 17px; }
+.wp-wiki-catalog > *, .wp-wiki-read-grid > * { min-width: 0; }
+.wp-wiki-category-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.wp-wiki-category-list button { padding: 7px 10px; border: 1px solid var(--wp-outline); background: transparent; color: var(--wp-user-text); }
+.wp-wiki-category-list button[aria-pressed="true"] { background: var(--wp-user-accent); color: var(--wp-user-accent-text); }
+.wp-wiki-category-list small { margin-inline-start: 6px; }
+.wp-wiki-results, .wp-wiki-link-list { margin: 0; padding: 0; list-style: none; }
+.wp-wiki-results > li { border-bottom: 1px solid var(--wp-outline); padding: 9px 0; }
+.wp-wiki-results > li:last-child { border: 0; }
+.wp-wiki-results a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 5px 4px; color: var(--wp-user-text); }
+.wp-wiki-results a:hover { background: var(--wp-surface); }
+.wp-wiki-results a svg { margin-top: 4px; color: var(--wp-user-accent); }
+.wp-wiki-results strong { font-size: 1.18rem; }
+.wp-wiki-results .wp-help { margin: 5px 0; }
+.wp-wiki-results .wp-excerpt { color: var(--wp-muted-text); }
+
+.wp-wiki-read-grid { display: grid; grid-template-columns: minmax(155px, 23%) minmax(0, 1fr); grid-template-areas: "rail article"; gap: 17px; align-items: start; }
+.wp-wiki-reader-rail { grid-area: rail; }
+.wp-wiki-reader-rail .wp-feature-panel, .wp-wiki-catalog aside .wp-feature-panel { padding-inline: 10px; margin-bottom: 12px; }
+.wp-wiki-reader-rail .wp-feature-panel h2, .wp-wiki-catalog aside .wp-feature-panel h2 { font-size: 22px; }
+.wp-wiki-document { grid-area: article; padding: clamp(14px, 3vw, 29px); min-width: 0; border: 1px solid var(--wp-outline); }
+.wp-wiki-article-heading { padding-bottom: 13px; margin-bottom: 14px; border-bottom: 1px solid var(--wp-outline); }
+.wp-wiki-article-heading h2 { font-size: clamp(33px, 4.2vw, 47px); line-height: 1.11; overflow-wrap: anywhere; }
+.wp-wiki-subtitle { font-style: italic; font-size: 1.125rem; margin-top: 7px; }
+.wp-wiki-summary { color: var(--wp-muted-text); margin-top: 9px; font-size: 1rem; }
+.wp-wiki-meta, .wp-wiki-facts { margin: 0; overflow-wrap: anywhere; }
+.wp-wiki-meta > div, .wp-wiki-facts > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 5px; padding: 7px 0; border-bottom: 1px solid var(--wp-outline); }
+.wp-wiki-meta > div:last-child, .wp-wiki-facts > div:last-child { border: 0; }
+.wp-wiki-meta dt, .wp-wiki-facts dt { font-size: .875rem; color: var(--wp-muted-text); }
+.wp-wiki-meta dd, .wp-wiki-facts dd { margin: 0; }
+.wp-wiki-tags { display: flex; flex-wrap: wrap; gap: 4px 7px; }
+.wp-wiki-meta a, .wp-wiki-link-list a { color: var(--wp-user-accent); text-decoration: underline; text-underline-offset: 3px; }
+.wp-wiki-link-list li { margin-bottom: 7px; overflow-wrap: anywhere; }
+.wp-wiki-link-list li[data-subheading="true"] { padding-inline-start: 12px; }
+.wp-wiki-link-list li small { display: block; color: var(--wp-muted-text); margin-top: 2px; }
+.wp-wiki-content-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.wp-wiki-content-grid > * { min-width: 0; grid-column: 1 / -1; }
+.wp-wiki-content-grid > [data-span="half"] { grid-column: auto; }
+.wp-wiki-block-view[data-tone="framed"] { padding: 11px; border: 1px solid var(--wp-outline); background: var(--wp-surface); }
+.wp-wiki-section-heading { font-size: clamp(21px, 3vw, 28px); line-height: 1.25; margin: 6px 0; }
+h4.wp-wiki-section-heading { font-size: 21px; }
+.wp-wiki-rich { line-height: 1.7; overflow-wrap: anywhere; font-size: 1rem; }
+.wp-wiki-rich p { margin: 0 0 8px; white-space: pre-wrap; }
+.wp-wiki-rich ul { padding-inline-start: 24px; margin: 0 0 8px; }
+.wp-wiki-image { margin: 10px 0 0; }
+.wp-wiki-image img { display: block; width: auto; max-width: 100%; max-height: 340px; object-fit: contain; }
+.wp-wiki-image figcaption > * { display: block; color: var(--wp-muted-text); }
+.wp-wiki-callout, .wp-wiki-spoiler { border: 1px solid var(--wp-outline); border-inline-start: 3px solid var(--wp-user-accent); background: var(--wp-surface); padding: 11px; }
+.wp-wiki-callout h4, .wp-wiki-spoiler summary { font-size: 1.07rem; font-weight: 700; }
+.wp-wiki-spoiler summary { cursor: pointer; }
+.wp-wiki-spoiler[open] summary { margin-bottom: 9px; }
+.wp-wiki-table { max-width: 100%; overflow-x: auto; }
+.wp-wiki-table table { border-collapse: collapse; width: 100%; text-align: left; }
+.wp-wiki-table caption { font-weight: 700; text-align: left; margin-bottom: 5px; }
+.wp-wiki-table th, .wp-wiki-table td { padding: 6px 9px; border: 1px solid var(--wp-outline); }
+.wp-wiki-table th { background: var(--wp-surface); }
+.wp-wiki-divider { display: flex; align-items: center; gap: 10px; color: var(--wp-muted-text); }
+.wp-wiki-divider::before, .wp-wiki-divider::after { content: ""; height: 1px; flex: 1; background: var(--wp-outline); }
+
+.wp-wiki-editor-toolbar { border-bottom: 1px solid var(--wp-outline); padding-bottom: 10px; }
+.wp-wiki-editor-toolbar .wp-inline-link { font-size: .875rem; }
+.wp-wiki-draft-status { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 15px; margin: 0 0 12px; color: var(--wp-muted-text); font-size: .875rem; }
+.wp-wiki-history .wp-index-list { max-height: 18rem; overflow-y: auto; }
+.wp-wiki-editor-toolbar .wp-workspace-tabs, .wp-wiki-search-bar .wp-workspace-tabs { margin: 0; padding: 0; border: 0; }
+.wp-wiki-editor-grid { display: grid; grid-template-columns: minmax(130px, .7fr) minmax(0, 2.1fr) minmax(195px, 1fr); gap: 10px; align-items: start; }
+.wp-wiki-editor-grid > * { min-width: 0; }
+.wp-wiki-editor-pane, .wp-wiki-edit-canvas { border: 1px solid var(--wp-outline); background: var(--wp-user-panel); padding: 11px; overflow-wrap: anywhere; }
+.wp-wiki-editor-pane h3, .wp-wiki-edit-canvas h3 { font-size: 22px; margin: 0 0 8px; }
+.wp-wiki-palette { display: grid; gap: 4px; margin-bottom: 13px; }
+.wp-wiki-palette button, .wp-wiki-block-toolbar button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--wp-outline);
+  background: var(--wp-surface);
+  color: var(--wp-user-text);
+  padding: 6px 7px;
+  text-align: left;
+  font-size: .875rem;
+  min-width: 0;
+}
+.wp-wiki-palette button:hover, .wp-wiki-block-toolbar button:hover { border-color: var(--wp-user-accent); }
+.wp-wiki-palette button > svg, .wp-wiki-block-toolbar button > svg { flex: 0 0 auto; }
+.wp-wiki-editor-pane .wp-index-list { max-height: 32rem; overflow-y: auto; }
+.wp-wiki-canvas-bar { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 7px; margin-bottom: 11px; padding-bottom: 9px; border-bottom: 1px solid var(--wp-outline); }
+.wp-wiki-editor-grid .wp-wiki-article-heading h2 { font-size: clamp(26px, 4vw, 40px); }
+.wp-wiki-edit-block { border: 1px dashed var(--wp-outline); }
+.wp-wiki-edit-block[data-selected="true"] { border: 1px solid var(--wp-user-accent); }
+.wp-wiki-edit-block[data-tone="framed"] .wp-wiki-edit-block-body { background: var(--wp-surface); }
+.wp-wiki-block-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; padding: 5px; border-bottom: 1px solid var(--wp-outline); }
+.wp-wiki-block-toolbar > div, .wp-wiki-text-tools { display: flex; gap: 4px; flex-wrap: wrap; }
+.wp-wiki-block-toolbar button { padding: 5px; }
+.wp-wiki-block-toolbar button:disabled { opacity: .4; }
+.wp-wiki-edit-block-body { padding: 9px; }
+.wp-wiki-inspector .wp-workspace-tabs { gap: 5px; }
+.wp-wiki-inspector .wp-workspace-tabs button { padding: 5px 7px; }
+.wp-wiki-fields { display: grid; gap: 9px; }
+.wp-wiki-fields .wp-workspace-select { margin: 0; }
+.wp-wiki-fields input, .wp-wiki-fields textarea, .wp-wiki-fields select { min-width: 0; max-width: 100%; }
+.wp-wiki-fields .wp-wiki-fieldset, .wp-wiki-form-row { display: grid; gap: 7px; margin: 0; }
+.wp-wiki-fields .wp-wiki-fieldset { max-height: 15rem; }
+.wp-wiki-form-row { border-top: 1px solid var(--wp-outline); padding: 6px 0; }
+.wp-wiki-form-row .wp-button, .wp-wiki-fact-editor > .wp-button { justify-self: start; }
+.wp-wiki-fact-editor h4 { margin: 6px 0; }
+.wp-wiki-clean { width: min(100%, 48rem); margin-inline: auto; }
+
+@media (max-width: 1040px) {
+  .wp-wiki-editor-grid { grid-template-columns: minmax(125px, .6fr) minmax(0, 2fr); }
+  .wp-wiki-inspector { grid-column: 1 / -1; }
+}
+@media (max-width: 730px) {
+  .wp-wiki-catalog, .wp-wiki-read-grid { grid-template-columns: minmax(0, 1fr); }
+  .wp-wiki-read-grid { grid-template-areas: "article" "rail"; }
+}
+@media (max-width: 555px) {
+  .wp-wiki-editor-grid, .wp-wiki-content-grid { grid-template-columns: minmax(0, 1fr); }
+  .wp-wiki-palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wp-wiki-editor-pane .wp-index-list { max-height: 10rem; }
+  .wp-wiki-editor-toolbar .wp-compact-actions { flex-basis: 100%; }
+}

@@ -1,0 +1,52 @@
+WONDERLAND PROJECT 4 — FOLDOUT LEDGER ASSETS
+Verified: 2026-11-28
+
+BLACKTHORN BORDERS, MOON RING, AND WIKI INITIAL FRAMES
+Blackthorn Wallpaper, designed by John Henry Dearle for Morris & Co. in
+1892 and printed later by Sanderson.
+Museum of New Zealand Te Papa Tongarewa, Walter C Cook Decorative Art
+Collection, Gift of Walter Cook, 1992, object GH004500.
+Rights statement: No Known Copyright Restrictions
+Object: https://collections.tepapa.govt.nz/object/159001
+Original 4991 × 4847 image: https://media.tepapa.govt.nz/collection/273544/full
+Reuse terms: https://www.tepapa.govt.nz/about-collections-online
+Files: /wp4-assets/blackthorn-header.webp
+       /wp4-assets/blackthorn-right.webp
+       /wp4-assets/blackthorn-left.webp
+       /wp4-assets/blackthorn-band.webp
+       /wp4-assets/blackthorn-moon.webp
+WP4 blends four parts of the print into the header and six into each side
+border, softens the colors, and removes the dark backing. The small-screen
+band rotates the contents strip. The moon ring is a circular crop with
+feathered edges. The wiki initial frames use the header strip.
+Adaptations and checksums: /wp4-assets/artwork.json
+Rebuild with Node and Sharp: utils/create-wp4-blackthorn-tiles.mjs
+
+FONTS — UNMODIFIED
+IM FELL English regular and italic
+Copyright (c) 2010, Igino Marini (mail@iginomarini.com)
+SIL Open Font License, Version 1.1
+Source: https://github.com/google/fonts/tree/main/ofl/imfellenglish
+Files: /wp4-assets/fonts/IMFeENrm28P.ttf and IMFeENit28P.ttf
+Full notice and license: /wp4-assets/licenses/IM-Fell-English-OFL.txt
+
+UnifrakturMaguntia
+Copyright (c) 2010, j. 'mach' wust, with Reserved Font Name UnifrakturMaguntia.
+Copyright (c) 2009, Peter Wiegel.
+SIL Open Font License, Version 1.1
+Source: https://github.com/google/fonts/tree/main/ofl/unifrakturmaguntia
+File: /wp4-assets/fonts/UnifrakturMaguntia-Book.ttf
+Full notice and license: /wp4-assets/licenses/UnifrakturMaguntia-OFL.txt
+
+ICONS
+Lucide contributors; portions by Cole Bemis / Feather.
+Source: https://lucide.dev/license
+ISC license and copyright notice: /wp4-assets/licenses/Lucide-ISC.txt
+
+ORIGINAL WP4 ARTWORK
+/wp4-mark.svg, the illustrative built-in map (src/wp4/realm-landscape.svg),
+the vector moon illustrations in src/wp4/moon-icon.tsx, and the compass
+rose and receipt stamp artwork in src/wp4/chapter-details.css are original
+project artwork. They are made available under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+The CC0 legal text for this artwork is included in CC0-1.0.txt.

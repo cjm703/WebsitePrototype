@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { parse } from "@babel/parser";
+import { createServer } from "vite";
+
+const root = process.cwd();
+// Keep the shipped images tied to their verified reuse terms and ship
+// the fonts' original notices with the files, including in offline previews.
+const artRecord=JSON.parse(fs.readFileSync("public/wp4-assets/artwork.json","utf8"));
+assert(artRecord.artwork.some(({file}) => file === "blackthorn-header.webp"));
+for(const artwork of artRecord.artwork) {
+  assert.equal(artwork.license, "No Known Copyright Restrictions");
+  assert.equal(artwork.licenseURL, "https://www.tepapa.govt.nz/about-collections-online");
+  assert.equal(artwork.objectURL, "https://collections.tepapa.govt.nz/object/159001");
+  assert.equal(createHash("sha256").update(fs.readFileSync(path.join("public/wp4-assets",artwork.file))).digest("hex"),artwork.sha256);
+}
+for(const file of ["IM-Fell-English-OFL.txt","UnifrakturMaguntia-OFL.txt"]) assert.match(fs.readFileSync(`public/wp4-assets/licenses/${file}`,"utf8"),/SIL OPEN FONT LICENSE Version 1\.1/i);
+for(const file of ["IMFeENrm28P.ttf","IMFeENit28P.ttf","UnifrakturMaguntia-Book.ttf"]) assert(fs.statSync(`public/wp4-assets/fonts/${file}`).size>1000);
+assert(fs.existsSync("public/wp4-assets/licenses/CC0-1.0.txt"));
+assert(fs.existsSync("public/wp4-assets/licenses/Lucide-ISC.txt"));
+assert.match(fs.readFileSync("public/wp4-assets/licenses/ASSET-CREDITS.txt","utf8"),/Gift of Walter Cook, 1992/);
+const vite = await createServer({ configFile: false, envFile: false, root, appType: "custom", server: { middlewareMode: true }, optimizeDeps: { noDiscovery: true, include: [] } });
+try {
+  const model = await vite.ssrLoadModule("/src/wp4/model.ts");
+  const { loadCampaign, saveCampaign } = await vite.ssrLoadModule("/src/wp4/storage.ts");
+  const fresh = model.newCampaign();
+  for (const key of ["characters", "quests", "lore", "places", "sessions"]) assert.deepEqual(fresh[key], [], `${key} must start empty`);
+  assert.deepEqual(fresh.encounter.combatants, []);
+  const another = model.newCampaign(); another.quests.push({});
+  assert.equal(fresh.quests.length, 0, "Campaigns must not share mutable defaults");
+
+  const legacy = JSON.stringify([{ id: "existing-player", name: "Original campaign player" }]);
+  const values = new Map([["inet-players", legacy], ["inet-session-token", "original-session"]]);
+  const accessed = [];
+  const storage = { getItem(key) { accessed.push(key); return values.get(key) ?? null; }, setItem(key, value) { accessed.push(key); values.set(key, value); } };
+  assert.deepEqual(loadCampaign(storage).campaign, fresh);
+  assert.equal(saveCampaign(storage, fresh), null);
+  assert(accessed.every(key => key === model.STORAGE_KEY), "Only the WP4 key may be accessed");
+  assert.equal(values.get("inet-players"), legacy);
+  assert.equal(values.get("inet-session-token"), "original-session");
+  assert.deepEqual(loadCampaign(storage).campaign, fresh);
+
+  const populated = model.newCampaign();
+  const character = model.newCharacter(); character.name = "Test knight";
+  populated.characters.push(character);
+  populated.quests.push({ id: "q1", title: "Test quest", body: "Find the gate", reward: "10 gold", status: "Active" });
+  populated.lore.push({ id: "l1", title: "Test lore", body: "A new world", category: "Lore" });
+  populated.places.push({ id: "p1", name: "Test keep", kind: "Fortress", notes: "", x: 50, y: 60 });
+  populated.sessions.push({ id: "s1", title: "Test session", date: "2026-11-28", body: "We set out" });
+  assert.deepEqual(model.parseCampaign(JSON.parse(JSON.stringify(populated))), populated);
+  for (const bad of [null, [], {}, JSON.parse(legacy), { ...fresh, version: 2 }, { ...fresh, characters: [{ ...character, hp: -1 }] }, { ...fresh, characters: [{ ...character, maxHp: Infinity }] }, { ...fresh, places: [{ ...populated.places[0], x: 101 }] }, { ...fresh, quests: [{ ...populated.quests[0], status: "Unknown" }] }, { ...fresh, sessions: [{ ...populated.sessions[0], date: "yesterday" }] }, { ...fresh, lore: [populated.lore[0], populated.lore[0]] }, { ...fresh, encounter: { ...fresh.encounter, activeId: "missing" } }]) assert.throws(() => model.parseCampaign(bad), /valid WP4/);
+  values.set(model.STORAGE_KEY, "not json");
+  assert(loadCampaign(storage).error);
+  assert.equal(values.get(model.STORAGE_KEY), "not json", "Corrupt saved content must be preserved");
+  assert(saveCampaign({ setItem() { throw new Error("QuotaExceededError"); } }, fresh));
+  assert(loadCampaign({ getItem() { throw new Error("SecurityError"); } }).error);
+
+  const actors = [{ id: "slow", name: "Slow", initiative: 3, hp: 10, maxHp: 10 }, { id: "fast", name: "Fast", initiative: 18, hp: 10, maxHp: 10 }];
+  let encounter = { round: 1, activeId: null, combatants: actors };
+  encounter = model.nextTurn(encounter); assert.equal(encounter.activeId, "fast"); assert.equal(encounter.round, 1);
+  encounter = model.nextTurn(encounter); assert.equal(encounter.activeId, "slow");
+  encounter = model.nextTurn(encounter); assert.equal(encounter.activeId, "fast"); assert.equal(encounter.round, 2);
+  assert.equal(actors[0].id, "slow", "Sorting initiative must not mutate source records");
+  assert.equal(model.nextTurn({ round: 1, activeId: null, combatants: [] }).activeId, null);
+
+  // Walk the real entry's local imports to guard against accidentally coupling
+  // WP4 to original seeds, auth, remote APIs, or global campaign styling.
+  const visited = new Set();
+  const allowedPackages = /^(react|react-dom(?:\/client)?|react-router|lucide-react)$/;
+  function visit(filename) {
+    if (visited.has(filename)) return;
+    visited.add(filename);
+    assert(filename.startsWith(path.join(root, "src", "wp4") + path.sep));
+    if (!/\.tsx?$/.test(filename)) return;
+    const source = fs.readFileSync(filename, "utf8");
+    assert.doesNotMatch(source, /\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|supabase|inet-session|initial-data|app-store/);
+    const ast = parse(source, { sourceType: "module", plugins: ["typescript", "jsx"] });
+    for (const statement of ast.program.body) {
+      if (statement.type !== "ImportDeclaration") continue;
+      const specifier = statement.source.value;
+      if (!specifier.startsWith(".")) { assert.match(specifier, allowedPackages); continue; }
+      const base = path.resolve(path.dirname(filename), specifier);
+      const resolved = [base, `${base}.ts`, `${base}.tsx`].find(file => fs.existsSync(file) && fs.statSync(file).isFile());
+      assert(resolved, `Missing import ${specifier}`); visit(resolved);
+    }
+  }
+  visit(path.join(root, "src/wp4/main.tsx"));
+  const html = fs.readFileSync("wp4/index.html", "utf8");
+  assert.match(html, /\/src\/wp4\/main.tsx/); assert.doesNotMatch(html, /src\/main.tsx/);
+  const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+  const wp4Route = vercel.rewrites.findIndex(r => r.source === "/wp4/:path*");
+  const fallback = vercel.rewrites.findIndex(r => r.source === "/(.*)");
+  assert(wp4Route >= 0 && wp4Route < fallback);
+  assert.equal(vercel.rewrites[wp4Route].destination, "/wp4/index.html");
+  console.log(`WP4 checks passed: empty defaults, independent storage, backups, failure recovery, initiative, and ${visited.size} isolated source modules.`);
+} finally { await vite.close(); }

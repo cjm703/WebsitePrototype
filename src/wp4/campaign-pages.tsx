@@ -1,0 +1,76 @@
+import { Navigate, Route, Routes, useParams } from "react-router";
+import type { Character, Combatant } from "./model";
+import { Calendar, Games, Timeline } from "./content-pages";
+import { Loans, Treasury } from "./economy-pages";
+import { Market } from "./market-page";
+import { Library } from "./management-pages";
+import { Talents } from "./node-trees";
+import { ArcadeManager, CampaignTools, ImageStorage, ManageAppearance, ManageInformation, ManageNews, ManageTags, PlayersAdmin, SystemStatus, type StorageStatus } from "./dm-pages";
+import { PersonalBookmark, PersonalFiles } from "./personal-files";
+import { Codex, WikiNews, WikiStudio } from "./wiki-pages";
+import { CodexArticle } from "./wiki-article";
+import { CampaignSearch } from "./campaign-search";
+import { WikiEditor } from "./wiki-editor";
+import { CombatMusic, CombatTable } from "./combat-pages";
+import { Atlas } from "./map-page";
+import { InvestigationBoard, Investigations } from "./investigations";
+import { EmptyState, SetupLink, type PageProps } from "./ui";
+import type { Role } from "./workspace";
+
+type Props = PageProps & Role & {
+  commitCommerce?: PageProps["update"];
+  editCharacter: (character?: Character) => void;
+  editCombatant: (combatant?: Combatant) => void;
+  openSettings: () => void;
+  status?: StorageStatus;
+};
+
+function CreditsBookmark() {
+  const { playerId } = useParams();
+  return <Navigate replace to={`/interface/commerce/treasury${playerId ? `?account=${encodeURIComponent(playerId)}` : ""}`}/>;
+}
+
+export function CampaignPages(props: Props) {
+  return <Routes>
+    <Route path="interface/personal-files" element={<PersonalFiles {...props} page="character" edit={props.editCharacter}/>}/>
+    <Route path="interface/personal-files/progression" element={<PersonalFiles {...props} page="progression" edit={props.editCharacter}/>}/>
+    <Route path="interface/personal-files/inventory" element={<PersonalFiles {...props} page="inventory" edit={props.editCharacter}/>}/>
+    <Route path="interface/personal-files/cards" element={<PersonalFiles {...props} page="cards" edit={props.editCharacter}/>}/>
+    <Route path="interface/personal-files/information" element={<PersonalFiles {...props} page="information" edit={props.editCharacter}/>}/>
+    <Route path="interface/personal-files/:characterId" element={<PersonalBookmark {...props}/>}/>
+    <Route path="interface/inet-search" element={<Codex {...props}/>}/>
+    <Route path="interface/search-results" element={<CampaignSearch {...props}/>}/>
+    <Route path="interface/inet-page/:entryId" element={<CodexArticle {...props}/>}/>
+    <Route path="interface/inet-news" element={<WikiNews {...props}/>}/>
+    <Route path="interface/combat" element={<CombatTable {...props}/>}/>
+    <Route path="interface/combat/music" element={<CombatMusic {...props}/>}/>
+    <Route path="interface/commerce" element={<Market {...props}/>}/>
+    <Route path="interface/commerce/treasury" element={<Treasury {...props}/>}/>
+    <Route path="interface/commerce/loans" element={<Loans {...props}/>}/>
+    <Route path="interface/credits" element={<CreditsBookmark/>}/>
+    <Route path="interface/credits/:playerId" element={<CreditsBookmark/>}/>
+    <Route path="interface/intelli-maps" element={<Atlas {...props}/>}/>
+    <Route path="interface/dm-area" element={<CampaignTools {...props}/>}/>
+    <Route path="interface/dm-area/players" element={<PlayersAdmin {...props} edit={props.editCharacter}/>}/>
+    <Route path="interface/dm-area/status" element={<SystemStatus {...props}/>}/>
+    <Route path="interface/dm-area/library" element={<Library {...props}/>}/>
+    <Route path="interface/dm-area/cards" element={<Library {...props} cardsOnly/>}/>
+    <Route path="interface/dm-area/images" element={<ImageStorage {...props}/>}/>
+    <Route path="interface/dm-area/nodes" element={<Talents {...props} startManaging/>}/>
+    <Route path="interface/dm-area/wiki" element={<WikiStudio {...props}/>}/>
+    <Route path="interface/dm-area/information" element={<ManageInformation {...props}/>}/>
+    <Route path="interface/dm-area/news" element={<ManageNews {...props}/>}/>
+    <Route path="interface/dm-area/tags" element={<ManageTags {...props}/>}/>
+    <Route path="interface/dm-area/customization" element={<ManageAppearance {...props}/>}/>
+    <Route path="interface/dm-area/calendar" element={<Calendar {...props}/>}/>
+    <Route path="interface/dm-area/arcade" element={<ArcadeManager {...props}/>}/>
+    <Route path="interface/wiki-editor/:entryId" element={<WikiEditor {...props}/>}/>
+    <Route path="interface/wiki-graph" element={<Navigate replace to="/interface/dm-area/wiki?tab=graph"/>}/>
+    <Route path="interface/cases" element={<Investigations {...props}/>}/>
+    <Route path="interface/cases/:caseId" element={<InvestigationBoard {...props}/>}/>
+    <Route path="interface/calendar" element={<Calendar {...props}/>}/>
+    <Route path="interface/campaign-timeline" element={<Timeline {...props}/>}/>
+    <Route path="interface/game" element={<Games {...props}/>}/>
+    <Route path="*" element={<EmptyState title="Page not found"><SetupLink to="/interface">Back to Interface</SetupLink></EmptyState>}/>
+  </Routes>;
+}

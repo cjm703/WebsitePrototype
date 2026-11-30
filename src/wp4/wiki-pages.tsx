@@ -1,0 +1,143 @@
+import { useState } from "react";
+import { Link, Navigate, useSearchParams } from "react-router";
+import { BookOpen } from "lucide-react";
+import { CODEX, WIKI_STUDIO, wikiArticlePath, wikiEditPath } from "./navigation";
+import { LORE_CATEGORIES, type Lore } from "./model";
+import { EmptyState, PageActions, Panel, SetupLink, dateLabel, type PageProps } from "./ui";
+import { wikiArticleLinks } from "./wiki-blocks";
+import { ConnectionGraph, FilterInput, FilterSelect, IndexButton, SubTabs, Workspace, choicesFrom, matchesSearch, type Role } from "./workspace";
+
+const newsPath = "/interface/inet-news";
+const shelves = ["Browse", "Recent", "World Info", "Features and Terms"];
+type WikiProps = PageProps & Role;
+const byLatest = (a: Lore, b: Lore) => (b.updated || "").localeCompare(a.updated || "");
+
+function WikiNav({ shelf = "", params = new URLSearchParams(), news = false }: { shelf?: string; params?: URLSearchParams; news?: boolean }) {
+  return <nav className="wp-wiki-navigation" aria-label="Wiki sections">
+    {shelves.map(value => {
+      const next = new URLSearchParams(params);
+      next.delete("category");
+      if (value === "Browse") next.delete("shelf");
+      else next.set("shelf", value);
+      const search = next.toString();
+      return <Link key={value} aria-current={!news && value === shelf ? "page" : undefined} to={search ? `${CODEX}?${search}` : CODEX}>{value}</Link>;
+    })}
+    <Link to={newsPath} aria-current={news ? "page" : undefined}>News</Link>
+  </nav>;
+}
+
+export function Codex({ campaign, isDM }: WikiProps) {
+  const [params, setParams] = useSearchParams();
+  const shelf = shelves.find(value => value === params.get("shelf")) ?? shelves[0];
+  const category = params.get("category") === "All" ? "" : params.get("category") || "";
+  const tag = params.get("tag") || "";
+  const query = params.get("q") || "";
+  const setFilter = (key: string, value: string) => setParams(current => {
+    const next = new URLSearchParams(current);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    return next;
+  }, { replace: true });
+  const categories = shelf === "World Info" ? LORE_CATEGORIES.filter(value => ["Lore", "People", "Factions"].includes(value)) :
+    shelf === "Features and Terms" ? LORE_CATEGORIES.filter(value => ["Items", "Rules"].includes(value)) : LORE_CATEGORIES;
+  const tagsFor = (entry: Lore) => campaign.tags.filter(row => entry.tagIds?.includes(row.id)).map(row => row.name);
+  const recent = campaign.lore.slice().reverse().sort(byLatest);
+  const base = shelf === "Recent" ? recent : campaign.lore.slice().sort((a, b) => a.title.localeCompare(b.title));
+  const entries = base.filter(row => categories.includes(row.category) && (!category || row.category === category) &&
+    (!tag || row.tagIds?.includes(tag)) && matchesSearch(query, row.title, row.subtitle, row.summary, row.body, ...tagsFor(row)));
+  const selectedCategory = categories.find(name => name === category) || "";
+  return <>
+    <div className="wp-wiki-search-bar">
+      <FilterInput label="Search the Codex" value={query} onChange={value => setFilter("q", value)}/>
+      {isDM && <Link className="wp-button secondary" to={WIKI_STUDIO}>Wiki Studio</Link>}
+    </div>
+    <WikiNav shelf={shelf} params={params}/>
+    <div className="wp-wiki-catalog">
+      <div>
+        <Panel title="Categories">
+          <div className="wp-wiki-category-list" role="group" aria-label="Article categories">
+            {[{ value: "", label: "All categories" }, ...categories.map(name => ({ value: name, label: name }))].map(({ value, label }) =>
+              <button type="button" key={value} aria-pressed={selectedCategory === value} onClick={() => setFilter("category", value)}>
+                {label}{value && <small>{campaign.lore.filter(row => row.category === value).length}</small>}
+              </button>)}
+          </div>
+        </Panel>
+        <Panel title="Article index" actions={campaign.tags.length > 0 && <FilterSelect label="Tag" value={tag} onChange={value => setFilter("tag", value)} options={[{ value: "", label: "All tags" }, ...choicesFrom(campaign.tags)]}/>}>
+          {entries.length ? <ul className="wp-wiki-results">{entries.map(row => <li key={row.id}>
+            <Link to={wikiArticlePath(row.id)}><BookOpen size={18} aria-hidden="true"/>
+              <div><strong>{row.title}</strong>
+                <p className="wp-help">{[row.category, ...tagsFor(row)].join(" · ")}</p>
+                {(row.subtitle || row.summary || row.body) && <p className="wp-excerpt">{row.summary || row.subtitle || row.body}</p>}
+              </div>
+            </Link>
+          </li>)}</ul> : <p className="wp-help">{campaign.lore.length ? "No articles match these filters." : "There are no articles in the Codex yet."}</p>}
+        </Panel>
+      </div>
+      <aside aria-label="Recent articles">
+        <Panel title="Recent">
+          {recent.length ? <ul className="wp-wiki-link-list">{recent.slice(0, 6).map(row => <li key={row.id}>
+            <Link to={wikiArticlePath(row.id)}>{row.title}</Link>{row.updated && <small>{dateLabel(row.updated)}</small>}
+          </li>)}</ul> : <p className="wp-help">No recent articles.</p>}
+        </Panel>
+      </aside>
+    </div>
+  </>;
+}
+
+export function WikiNews({ campaign, isDM }: WikiProps) {
+  const [query, setQuery] = useState("");
+  const news = campaign.notices.filter(row => matchesSearch(query, row.title, row.body, row.category)).slice().sort((a, b) => b.date.localeCompare(a.date));
+  return <>
+    <PageActions><FilterInput label="Search news" value={query} onChange={setQuery}/>{isDM && <SetupLink to="/interface/dm-area/news">Manage news</SetupLink>}</PageActions>
+    <WikiNav news/>
+    {news.length ? <div className="wp-feature-list">{news.map(row => <Panel key={row.id} title={row.title}>
+      <p className="wp-help">{[row.category, row.date && dateLabel(row.date)].filter(Boolean).join(" · ")}</p><p className="wp-preserve-text">{row.body}</p>
+    </Panel>)}</div> : <EmptyState title={query ? "No matching news" : "No news yet"}>{query ? "Try a different search." : "Campaign news will appear here."}</EmptyState>}
+  </>;
+}
+
+export function WikiStudio({ campaign }: PageProps) {
+  const [params, setParams] = useSearchParams();
+  const [query, setQuery] = useState("");
+  const tab = params.get("tab") === "graph" ? "Link graph" : "Articles";
+  const selected = params.get("article") || "";
+  const articles = campaign.lore.filter(row => matchesSearch(query, row.title, row.category)).slice().sort((a, b) => a.title.localeCompare(b.title));
+  const entry = articles.find(row => row.id === selected) ?? articles[0];
+  const select = (entryId: string) => setParams(current => {
+    const next = new URLSearchParams(current);
+    next.set("article", entryId);
+    return next;
+  }, { replace: true });
+  if (selected === "new" && !campaign.lore.some(row => row.id === "new")) return <Navigate replace to={wikiEditPath()}/>;
+  return <>
+    <div className="wp-wiki-search-bar">
+      <SubTabs label="Wiki Studio tools" options={["Articles", "Link graph"]} value={tab} onChange={name => setParams(current => {
+        const next = new URLSearchParams(current);
+        if (name === "Link graph") next.set("tab", "graph");
+        else next.delete("tab");
+        return next;
+      }, { replace: true })}/>
+      <Link className="wp-button" to={wikiEditPath()}>New article</Link>
+    </div>
+    <Workspace sidebar={<Panel title="Articles">
+      <FilterInput label="Find an article" value={query} onChange={setQuery}/>
+      <div className="wp-index-list">{articles.map(row => <IndexButton key={row.id} selected={entry?.id === row.id} onClick={() => select(row.id)} note={row.category}>{row.title}</IndexButton>)}</div>
+    </Panel>}>
+      {entry ? tab === "Link graph" ? <WikiGraph campaign={campaign} entry={entry} select={id => { setQuery(""); select(id); }}/> :
+        <Panel title={entry.title} actions={<Link className="wp-button secondary" to={wikiEditPath(entry.id)}>Edit article</Link>}>
+          <p className="wp-help">{entry.category}{entry.updated && ` · Updated ${dateLabel(entry.updated)}`}</p>
+          <p className="wp-preserve-text">{entry.summary || entry.subtitle}</p><SetupLink to={wikiArticlePath(entry.id)}>Open article</SetupLink>
+        </Panel> : <EmptyState title={query ? "No matching articles" : "No articles yet"}>{query ? "Try another search." : "Write an article to start the Codex."}</EmptyState>}
+    </Workspace>
+  </>;
+}
+
+function WikiGraph({ campaign, entry, select }: { campaign: PageProps["campaign"]; entry: Lore; select: (id: string) => void }) {
+  const links = wikiArticleLinks(entry);
+  const neighbors = campaign.lore.filter(row => row.id !== entry.id && (links.includes(row.id) || wikiArticleLinks(row).includes(entry.id))).map(row => ({
+    id: row.id, title: row.title, label: links.includes(row.id) ? "Related article" : "Links here",
+  }));
+  return <Panel title="Article links" actions={<SetupLink to={wikiArticlePath(entry.id)}>Open article</SetupLink>}>
+    <ConnectionGraph title={entry.title} nodes={neighbors} select={select}/>
+  </Panel>;
+}

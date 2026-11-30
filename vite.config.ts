@@ -66,6 +66,27 @@ export default defineConfig({
     // Tailwind is not being actively used - do not remove them.
     react(),
     tailwindcss(),
+    {
+      name: 'wp4-independent-pages',
+      configureServer(server) {
+        server.middlewares.use((request, _response, next) => {
+          const pathname = (request.url || '').split('?')[0];
+          if ((pathname === '/wp4' || pathname.startsWith('/wp4/')) && request.headers.accept?.includes('text/html')) {
+            request.url = '/wp4/index.html';
+          }
+          next();
+        });
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use((request, _response, next) => {
+          const pathname = (request.url || '').split('?')[0];
+          if ((pathname === '/wp4' || pathname.startsWith('/wp4/')) && request.headers.accept?.includes('text/html')) {
+            request.url = '/wp4/index.html';
+          }
+          next();
+        });
+      },
+    },
   ],
   resolve: {
     alias: {
@@ -75,6 +96,10 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      input: {
+        main: path.resolve(rootDir, 'index.html'),
+        wp4: path.resolve(rootDir, 'wp4/index.html'),
+      },
       output: {
         manualChunks,
       },
