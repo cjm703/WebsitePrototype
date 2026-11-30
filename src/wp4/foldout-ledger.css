@@ -119,7 +119,9 @@
 .wp-foldout-layout .wp-section-tabs{padding-bottom:6px;margin-bottom:14px;row-gap:4px}
 .wp-foldout-project{display:block;font:italic 27px/1.3 var(--wp-serif);color:var(--wp-user-accent);margin-top:10px}
 .wp-foldout-home-records{min-width:0;margin-bottom:28px}
-.wp-foldout-layout .wp-foldout-home-records .wp-interface-search{margin-bottom:28px}
+.wp-interface-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;margin-bottom:28px}
+.wp-foldout-layout .wp-interface-toolbar .wp-interface-search{flex:1 1 min(100%,20rem);min-width:0;margin-bottom:0}
+.wp-interface-toolbar .wp-interface-customization{flex:none;min-height:44px;margin-inline-start:auto}
 .wp-foldout-home-record{padding:22px 0;min-width:0;border-top:3px double var(--wp-outline);overflow-wrap:anywhere}
 .wp-foldout-home-record h2{font:29px/1.2 var(--wp-serif);margin-bottom:15px}
 .wp-foldout-home-record>p{font:16px/1.6 var(--wp-serif);color:var(--wp-muted-text);margin:0 0 13px}

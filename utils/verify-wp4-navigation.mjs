@@ -58,7 +58,8 @@ try {
     let position=-1;for(const section of navigation.mainSections){const next=html.indexOf(`aria-label="Open ${section.label}"`);assert(next>position,`${section.label} must appear in the selected order`);position=next;}
     assert(!html.includes('class="wp-sidebar'));
     assert(!html.includes('aria-label="Open Quests"'));
-    assert(html.includes("Session Log"));assert(html.includes("Open session log"));assert(html.includes("Customization"));
+    assert(html.includes("Session Log"));assert(html.includes("Open session log"));
+    assert(html.includes(`class="wp-button secondary wp-interface-customization" href="${navigation.CUSTOMIZATION}"`));
     assert(html.indexOf('id="wp-home-news"')<html.indexOf('id="wp-home-sessions"'));
     assert(html.indexOf('id="wp-home-sessions"')<html.indexOf('id="wp-home-calendar"'));
     assert(html.indexOf("Latest notice")<html.indexOf("Earlier notice"));assert(html.includes("Latest news text"));

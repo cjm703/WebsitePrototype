@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { ArrowRight, LogOut, Search, Settings } from "lucide-react";
-import { SEARCH, SESSION_LOG, sessionLogPath, sidebarLinks } from "./navigation";
+import { ArrowRight, LogOut, Palette, Search, Settings } from "lucide-react";
+import { CUSTOMIZATION, SEARCH, SESSION_LOG, sessionLogPath, sidebarLinks } from "./navigation";
 import type { Campaign } from "./model";
 import { dateLabel } from "./ui";
 import { calendarDateLabel, calendarKey, FIRST_CALENDAR_DATE } from "./campaign-calendar";
@@ -16,7 +16,10 @@ export function InterfaceHome({campaign,profileName,isDM,onLogout,onSettings}:{c
   const news=[...campaign.notices].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
   const sessions=[...campaign.sessions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
   return <div className="wp-foldout-home-records">
-    <form className="wp-interface-search" onSubmit={search}><Search size={19}/><input type="search" aria-label="Search the campaign" placeholder="Search the campaign" maxLength={200} value={query} onChange={event=>setQuery(event.target.value)}/><button type="submit" className="wp-button">Search</button></form>
+    <div className="wp-interface-toolbar">
+      <form className="wp-interface-search" onSubmit={search}><Search size={19}/><input type="search" aria-label="Search the campaign" placeholder="Search the campaign" maxLength={200} value={query} onChange={event=>setQuery(event.target.value)}/><button type="submit" className="wp-button">Search</button></form>
+      <Link className="wp-button secondary wp-interface-customization" to={CUSTOMIZATION}><Palette size={16} aria-hidden="true"/>Customization</Link>
+    </div>
     <section className="wp-foldout-home-record wp-notice-sheet" aria-labelledby="wp-home-news"><h2 id="wp-home-news">News</h2>{news.length?news.map(notice=><Link className="wp-interface-notice" key={notice.id} to="/interface/inet-news"><strong>{notice.title}</strong>{notice.date&&<small>{dateLabel(notice.date)}</small>}<span>{notice.body}</span></Link>):<p>No news yet.</p>}<Link className="wp-inline-link" to="/interface/inet-news">View news<ArrowRight size={14}/></Link></section>
     <section className="wp-foldout-home-record" aria-labelledby="wp-home-sessions"><h2 id="wp-home-sessions">Session Log</h2>{sessions.length?sessions.map(session=><Link className="wp-interface-notice wp-chronicle-entry" key={session.id} to={sessionLogPath(session.id)}>
       <ChronicleDate date={session.date}/><div><strong>{session.title}</strong>{session.body&&<span>{session.body}</span>}</div>

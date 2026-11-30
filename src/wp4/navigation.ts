@@ -1,6 +1,7 @@
 import { BookOpen, CalendarDays, FileText, History, Home, Map, Palette, Shield, Store, Swords, Trophy } from "lucide-react";
 
 export const HOME = "/interface";
+export const CUSTOMIZATION = "/interface/customization";
 export const WIKI = "/interface/inet-search";
 export const SEARCH = "/interface/search-results";
 export const SESSION_LOG = "/interface/session-log";
@@ -23,7 +24,7 @@ export const sidebarLinks = [
   { to: "/interface/session-log", label: "Session Log", icon: FileText },
   { to: "/interface/campaign-timeline", label: "Campaign Timeline", icon: History },
   { to: "/interface/game", label: "Arcade", icon: Trophy },
-  { to: "/interface/customization", label: "Customization", icon: Palette },
+  { to: CUSTOMIZATION, label: "Customization", icon: Palette },
 ];
 const personal = "/interface/personal-files";
 const combat = "/interface/combat";
@@ -60,7 +61,7 @@ const legacyRoutes = [
   ["/market",commerce], ["/treasury",TREASURY],
   ["/calendar","/interface/calendar"],
   ["/timeline","/interface/campaign-timeline"], ["/investigations","/interface/cases"],
-  ["/games","/interface/game"], ["/dm-area","/interface/dm-area"], ["/customization","/interface/customization"],
+  ["/games","/interface/game"], ["/dm-area","/interface/dm-area"], ["/customization",CUSTOMIZATION],
 ];
 export function canonicalPath(pathname: string): string {
   const path=pathname.replace(/\/$/,"")||"/";
