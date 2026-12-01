@@ -285,8 +285,7 @@ export function WonderlandApp({ providedConnection }: { providedConnection?: Clo
   if (!isLogin && state.phase === "signed-out") return <Navigate replace to="/" state={{ from: path + location.search }}/>;
   if (isLogin || !cloud) return <LoginPage appearance={appearance} statusError={state.error} canSignIn={state.phase === "signed-out"}
     profile={cloud ? { name: profileName, subtitle: profileSubtitle(cloud.campaign, profileId), isDM, heraldicMark: profileMark, picture: decoration.picture } : undefined}
-    onSignIn={(name, password) => login(() => connection.signIn(name, password))}
-    onDmContinue={() => login(connection.continueDm)} onDmSetup={(code, recovery) => login(() => connection.setUpDm(code, recovery))}
+    listProfiles={connection.loginProfiles} onSignIn={(id, password) => login(() => connection.signIn(id, password))}
     onContinue={() => openCampaign(profileId)} onSwitch={logout} onRetry={() => { void connection.refresh(); }} onToggleMode={toggleMode}/>;
   const campaign = cloud.campaign;
   const denied=!isDM&&isDMPath(path);

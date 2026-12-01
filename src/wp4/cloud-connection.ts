@@ -80,23 +80,12 @@ export class CloudConnection {
     await this.refresh();
   }
 
-  signIn = async (loginName: string, password: string) => {
-    await this.request("sign-in", { loginName, password });
+  loginProfiles = async () => (await this.request("login-profiles", {})).profiles;
+
+  signIn = async (profileId: string, password: string) => {
+    await this.request("sign-in", { profileId, password });
     await this.loadAfterSignIn();
   };
-
-  continueDm = async () => {
-    await this.request("dm-continue", {});
-    await this.loadAfterSignIn();
-  };
-
-  setUpDm = async (code: string, recoveryCode?: string) => {
-    await this.request("dm-setup", { code, recoveryCode });
-    await this.loadAfterSignIn();
-  };
-
-  rememberDmBrowser = async () => { await this.request("dm-remember-browser", {}); };
-  forgetDmBrowser = async () => { await this.request("dm-forget-browser", {}); };
 
   signOut = async () => {
     try {
@@ -233,9 +222,8 @@ export class CloudConnection {
     await this.refresh();
   };
 
-  playerLogin = async (profileId: string) => (await this.request("get-player-login", { profileId })).loginName;
-  setPlayerLogin = async (profileId: string, loginName: string, password: string) => {
+  setProfilePassword = async (profileId: string, password: string) => {
     await this.flush();
-    return (await this.request("set-player-login", { profileId, loginName, password })).loginName;
+    await this.request("set-profile-password", { profileId, password });
   };
 }

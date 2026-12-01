@@ -126,8 +126,7 @@
 .wp-sound-dialog .wp-form-grid > * { min-width: 0; }
 
 .wp-login-fields, .wp-credential-fields { display: grid; gap: 10px; }
-.wp-login-fields .wp-login-submit { justify-self: start; }
-.wp-dm-login { margin-top: 15px; padding-top: 13px; border-block-start: 1px solid var(--wp-outline); }
+.wp-login-fields .wp-login-submit, .wp-credential-fields .wp-button { justify-self: start; }
 
 @container (max-width: 580px) {
   .wp-theme-layout { grid-template-columns: minmax(0, 1fr); gap: 4px; }

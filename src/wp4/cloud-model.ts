@@ -6,7 +6,7 @@ import { nodeEditorView } from "./node-editor-view.ts";
 import type { adjustReceipt } from "./receipt-adjustments.ts";
 
 export const CLOUD_PATH = "/wp4/api";
-export const ACCESS_CODE_PATTERN = /^[A-Za-z0-9_-]{32}$/;
+export const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32}$/;
 export const DRAFT_PREFIX = "wonderland-project-4:wiki-draft:v1:";
 export const SETTING = {
   appearance: "appearance", swatches: "theme-swatches", profile: "profile-decoration", sound: "sound-effects",
@@ -23,7 +23,7 @@ export type CampaignCommand =
   | { kind: "unlock-node"; characterId: string; talentId: string };
 export type RunCommand = (command: CampaignCommand) => Promise<Snapshot>;
 
-export function newAccessCode() {
+export function newSessionToken() {
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, "-").replace(/\//g, "_");
 }
 

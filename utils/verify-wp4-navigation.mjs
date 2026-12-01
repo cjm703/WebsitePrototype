@@ -44,8 +44,9 @@ try {
   const renderApplication = route => render(route, profileId ? { campaign, profileId, revision: 1, settings: {}, partyBalance: 0 } : null);
   const originalError=console.error;console.error=(...args)=>{if(!String(args[0]).includes("useLayoutEffect does nothing on the server"))originalError(...args);};
   try {
-    let html=renderApplication("/");assert(html.includes("Sign-in name"));assert(html.includes("Password"));
-    assert(html.includes("Continue as DM"));assert(html.includes("Enter the campaign"));assert(!html.includes("Open Commerce"));
+    let html=renderApplication("/");assert.match(html, /<select name="profile"/);assert(html.includes("Password"));
+    assert(html.includes("Enter the campaign"));assert(!html.includes("Open Commerce"));
+    assert.doesNotMatch(html, /Sign-in name|Continue as DM|Authorize|Setup or recovery code/);
     for (const removed of ["Profile register","Campaign records","The campaign book","❧","Field notes","No player profiles yet","Local profiles on this browser","wp-book-folio"]) {
       assert(!html.includes(removed),`Login must omit ${removed}`);
     }
@@ -93,6 +94,8 @@ try {
       html=renderApplication(path);
       assert(!/href="[^"]*\/\b(?:quests|workshop)\b/.test(html),`${path} must keep the retired tools out of navigation`);
     }
+    html=renderApplication("/interface/dm-area/status");
+    assert.match(html, /DM password/);assert.match(html, /Save password/);assert.doesNotMatch(html, /Trust this browser|Forget this browser/);
     profileId = "player-a";
     html=renderApplication("/interface");assert(!html.includes('aria-label="Open DM Area"'));assert(html.includes("Test profile"));
     html=renderApplication("/");assert(html.includes("Travels the north road"));

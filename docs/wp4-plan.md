@@ -24,7 +24,7 @@ Old WP4 URLs redirect to these locations. Campaign data is preserved. Calendar, 
 
 | Main website area | WP4 page | Implemented behavior |
 | --- | --- | --- |
-| Login/profile selection | Login | Player passwords, passwordless DM entry on trusted browsers, logout, and profile display settings |
+| Login/profile selection | Login | Active profile dropdown, profile passwords, logout, and profile display settings |
 | Intelli Interface | Interface | News, recent Session Log entries, month calendar, and search across published wiki articles, sessions, visible map locations, and available shop catalogs |
 | Personal Files | Character, Progression, Inventory, Cards, Information | Character picker, sheet, timed effects, source trackers, experience, node progress, magic lists, equipment, money, inventory, cards, and folders |
 | I-Net wiki | Wiki, Wiki Studio, and Wiki Editor | Searchable articles with illuminated initials, block editing, live preview, automatic drafts, version history, and link graph |
@@ -67,7 +67,9 @@ Campaign dates use a `wp4:` prefix internally, so they can be distinguished from
 
 ## Sign in and import
 
-The DM sets each player's sign-in name and password in **DM Area → Players → Sign-in settings**. Players use the same credentials on each device. Updating them signs that player out of earlier sessions. The DM can select **Continue as DM** on a trusted browser. A setup or recovery code authorizes a new browser once, and the DM can manage the current browser under **DM Area → System status**.
+Select a profile from the dropdown and enter its password. The DM sets player passwords in **DM Area → Players → Sign-in settings**. Player passwords follow the profile when its name changes. Updating a player's password signs that player out on their devices.
+
+Use an existing DM session or select **DM** with a blank password on a previously trusted browser. Set the first DM password in **DM Area → System status → DM password**. Saving it signs out other DM sessions and ends blank-password sign-in. The DM uses that password on each browser.
 
 To move an earlier browser campaign, sign in as DM from that browser and open **Campaign settings → Review earlier browser data**. Review the data before replacing the shared campaign. A WP4 JSON backup can also be imported from another browser. Existing profiles keep their names and records. The DM sets up player sign-in after importing new profiles.
 
@@ -95,7 +97,7 @@ If a package manager is available, `pnpm dev` (or `npm run dev`) also starts the
 
 The dedicated address is [wp4.voltengraad.com](https://wp4.voltengraad.com/). Vercel sends its entry requests to WP4 on that hostname. The main site also serves WP4 at [voltengraad.com/wp4](https://voltengraad.com/wp4/). The production project deploys from the repository's `main` branch.
 
-Vercel and the Vite preview send `/wp4/api` to the linked Supabase project's `wp4` Edge Function. A local preview uses the shared WP4 campaign by default. Set `WP4_EDGE_ORIGIN` to point the Vite proxy at a test backend. Apply `20261130010000_wp4_passwords_and_dm_browsers.sql` and deploy the `wp4` function before publishing the new sign-in frontend.
+Vercel and the Vite preview send `/wp4/api` to the linked Supabase project's `wp4` Edge Function. A local preview uses the shared WP4 campaign by default. Set `WP4_EDGE_ORIGIN` to point the Vite proxy at a test backend. Keep an active DM session or existing trusted browser for the first password. Apply `20261201000000_wp4_profile_sign_in.sql` and deploy the `wp4` function before publishing the new sign-in frontend.
 ## Foldout Ledger design
 
 The design uses three book leaves with a chapter index, a wide reading page, and a narrow Blackthorn border. The login page is the entry point. On smaller screens the index becomes a Contents disclosure. The right border covers the full height of the book on desktop and becomes a horizontal band below the reading page on phones. The decorations occupy dedicated space clear of text and controls. Dialogs, editors, the nested tools, customization, and the remaining campaign pages share the paper and ink treatment.

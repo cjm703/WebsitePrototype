@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowDown, ArrowRight, ArrowUp, BookOpen, Boxes, CalendarDays, Cog, Folder, Users } from "lucide-react";
-import { loginName, MIN_PROFILE_PASSWORD, MAX_PROFILE_PASSWORD, profilePassword } from "./access-model";
+import { MIN_PROFILE_PASSWORD, MAX_PROFILE_PASSWORD, profilePassword } from "./access-model";
 import { arcadeGames } from "./arcade-model";
 import { normalizeAppearance, type Appearance } from "./appearance";
 import { AppearanceSettings } from "./appearance-page";
@@ -107,7 +107,9 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
       </EmptyState>}
     </Workspace>
     {goldAccount && <RecordGoldDialog accountId={goldAccount} update={update} close={() => setGoldAccount("")}/>}
-    {accessProfile && <PlayerAccessDialog key={accessProfile.id} profile={accessProfile} close={() => setAccessProfile(null)}/>}
+    {accessProfile && <ModalFrame title={`Password for ${accessProfile.name}`} close={() => setAccessProfile(null)}>
+      <ProfilePasswordForm key={accessProfile.id} profileId={accessProfile.id} inDialog/>
+    </ModalFrame>}
     {archive && character && <EditorDialog title="Archive profile" fields={[]} submitLabel="Archive profile" close={() => setArchive(false)} save={() => {
       update(state => {
         const current = state.characters.find(row => row.id === character.id);
@@ -125,81 +127,38 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
   </>;
 }
 
-function PlayerAccessDialog({ profile, close }: { profile: Character; close: () => void }) {
+function ProfilePasswordForm({ profileId, inDialog = false }: { profileId: string; inDialog?: boolean }) {
   const { connection } = useWP4Cloud();
-  const suggested = loginName(profile.name.replace(/\s+/g, "-")) || `player-${profile.id.replace(/[^a-z0-9]/gi, "").slice(0, 8).toLowerCase()}`;
-  const [name, setName] = useState(suggested);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState("");
-  const [loaded, setLoaded] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
-  useEffect(() => {
-    if (!connection) return;
-    let active = true;
-    connection.playerLogin(profile.id).then(value => {
-      if (!active) return;
-      if (value) setName(value);
-      setLoaded(true);
-    }).catch(failure => { if (active) setError(failure instanceof Error ? failure.message : "Could not load sign-in settings."); });
-    return () => { active = false; };
-  }, [connection, profile.id]);
+
   const save = async () => {
     if (!connection || pending) return;
     setError("");
-    setSaved("");
-    const normalized = loginName(name);
-    if (!normalized) { setError("Use 3–48 letters, numbers, dots, dashes or underscores."); return; }
+    setSaved(false);
     if (!profilePassword(password)) { setError(`Use ${MIN_PROFILE_PASSWORD}–${MAX_PROFILE_PASSWORD} characters for the password.`); return; }
     setPending(true);
     try {
-      const value = await connection.setPlayerLogin(profile.id, normalized, password);
-      setName(value); setPassword(""); setSaved(value);
-    }
-    catch (failure) { setError((failure as Error).message); }
+      await connection.setProfilePassword(profileId, password);
+      setPassword("");
+      setSaved(true);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : "Could not save the password."); }
     finally { setPending(false); }
   };
-  return <ModalFrame title={`Sign-in for ${profile.name}`} close={close}>
-    <form className="wp-feature-modal-body wp-credential-fields" onSubmit={event => { event.preventDefault(); void save(); }}>
-      {!loaded && !error && <p className="wp-help" role="status">Loading sign-in settings…</p>}
-      {loaded && <>
-        <label className="wp-field"><span>Sign-in name</span><input name="username" value={name} onChange={event => setName(event.target.value)}
-          maxLength={48} minLength={3} autoComplete="off" autoCapitalize="none" spellCheck={false} required/></label>
-        <label className="wp-field"><span>New password</span><input type="password" name="password" value={password} onChange={event => setPassword(event.target.value)}
-          minLength={MIN_PROFILE_PASSWORD} maxLength={MAX_PROFILE_PASSWORD * 2} autoComplete="new-password" required/></label>
-        <p className="wp-help">Use at least {MIN_PROFILE_PASSWORD} characters. Saving signs this player out on their devices.</p>
-        <Action type="submit" disabled={pending || !password}>{pending ? "Saving…" : "Save sign-in"}</Action>
-      </>}
-      {saved && <p className="wp-help" role="status">Saved sign-in for <strong>{saved}</strong>.</p>}
-      {error && <p className="wp-form-error" role="alert">{error}</p>}
-    </form>
-  </ModalFrame>;
-}
 
-function DmBrowserSettings() {
-  const { connection } = useWP4Cloud();
-  const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const update = async (trust: boolean) => {
-    if (!connection || pending) return;
-    setPending(true); setMessage(""); setError("");
-    try {
-      if (trust) await connection.rememberDmBrowser();
-      else await connection.forgetDmBrowser();
-      setMessage(trust ? "This browser can continue as DM for 90 days." : "This browser has been forgotten.");
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not update DM sign-in."); }
-    finally { setPending(false); }
-  };
-  return <Panel title="DM sign-in">
-    <p className="wp-help">Trust this browser to use Continue as DM after signing out.</p>
-    <div className="wp-compact-actions">
-      <Action secondary disabled={pending} onClick={() => { void update(true); }}>Trust this browser</Action>
-      <Action secondary disabled={pending} onClick={() => { void update(false); }}>Forget this browser</Action>
-    </div>
-    {message && <p className="wp-help" role="status">{message}</p>}
+  return <form className={inDialog ? "wp-feature-modal-body wp-credential-fields" : "wp-credential-fields"}
+    onSubmit={event => { event.preventDefault(); void save(); }}>
+    <label className="wp-field"><span>New password</span><input type="password" name="password" value={password}
+      onChange={event => { setPassword(event.target.value); setSaved(false); setError(""); }}
+      disabled={pending} minLength={MIN_PROFILE_PASSWORD} maxLength={MAX_PROFILE_PASSWORD * 2} autoComplete="new-password" required/></label>
+    <p className="wp-help">Use at least {MIN_PROFILE_PASSWORD} characters. {profileId === "dm"
+      ? "Saving signs the DM out on other browsers." : "Saving signs this player out on their devices."}</p>
+    <Action type="submit" disabled={pending || !password}>{pending ? "Saving…" : "Save password"}</Action>
+    {saved && <p className="wp-help" role="status">Password saved.</p>}
     {error && <p className="wp-form-error" role="alert">{error}</p>}
-  </Panel>;
+  </form>;
 }
 
 export function SystemStatus({ campaign, openSettings, status = "Available" }: PageProps & { openSettings: () => void; status?: StorageStatus }) {
@@ -213,7 +172,7 @@ export function SystemStatus({ campaign, openSettings, status = "Available" }: P
       </div>
       <p className="wp-help">Campaign records sync through Supabase.</p>
     </Panel>
-    <DmBrowserSettings/>
+    <Panel title="DM password"><ProfilePasswordForm profileId="dm"/></Panel>
     <Panel title="Campaign records">
       <dl className="wp-workspace-details">
         <dt>Active profiles</dt><dd>{campaign.characters.length}</dd>

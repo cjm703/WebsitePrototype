@@ -19,36 +19,24 @@ const store: WP4Store = {
     if (!Number.isSafeInteger(revision)) throw new Error("The WP4 campaign revision is invalid.");
     return { revision, campaign: cloudCampaign(row.payload) };
   },
+  async loginProfiles() {
+    return dataFrom(await db.rpc("wp4_login_profiles"));
+  },
   async profileForSession(hash) {
     const row = dataFrom(await db.from("wp4_sessions").select("profile_id").eq("token_hash", hash).gt("expires_at", new Date().toISOString()).maybeSingle());
     return row?.profile_id ?? null;
   },
-  async passwordCandidate(loginName) {
-    return dataFrom(await db.rpc("wp4_password_candidate", { requested_name: loginName }));
+  async passwordCandidate(profileId) {
+    return dataFrom(await db.rpc("wp4_profile_password_candidate", { target_profile: profileId }));
   },
-  async openPlayerSession(profileId, passwordHash, tokenHash) {
-    return dataFrom(await db.rpc("wp4_open_player_session", { target_profile: profileId, expected_digest: passwordHash, session_hash: tokenHash }));
+  async openPasswordSession(profileId, passwordHash, tokenHash) {
+    return dataFrom(await db.rpc("wp4_open_password_session", { target_profile: profileId, expected_digest: passwordHash, session_hash: tokenHash }));
   },
-  async playerLogin(profileId) {
-    const row = dataFrom(await db.from("wp4_profile_access").select("login_name").eq("profile_id", profileId).maybeSingle());
-    return row?.login_name ?? null;
-  },
-  async setPlayerLogin(profileId, loginName, passwordHash) {
-    return dataFrom(await db.rpc("wp4_set_player_login", { target_profile: profileId, requested_name: loginName, digest: passwordHash }));
-  },
-  async openDmSession(codeHash, tokenHash, browserHash, recoveryHash) {
-    return dataFrom(await db.rpc("wp4_open_dm_session", {
-      supplied_hash: codeHash, session_hash: tokenHash, browser_hash: browserHash, recovery_hash: recoveryHash ?? null,
-    }));
+  async setProfilePassword(profileId, sessionHash, passwordHash) {
+    return dataFrom(await db.rpc("wp4_set_profile_password", { target_profile: profileId, actor_session: sessionHash, digest: passwordHash }));
   },
   async openDmBrowserSession(browserHash, tokenHash) {
     return dataFrom(await db.rpc("wp4_open_dm_browser_session", { browser_hash: browserHash, session_hash: tokenHash }));
-  },
-  async rememberDmBrowser(sessionHash, browserHash) {
-    return dataFrom(await db.rpc("wp4_remember_dm_browser", { session_hash: sessionHash, browser_hash: browserHash }));
-  },
-  async forgetDmBrowser(browserHash) {
-    dataFrom(await db.from("wp4_dm_browsers").delete().eq("token_hash", browserHash));
   },
   async revokeSession(hash) {
     dataFrom(await db.from("wp4_sessions").delete().eq("token_hash", hash));
