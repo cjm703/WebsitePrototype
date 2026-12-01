@@ -62,31 +62,66 @@ export function MemoryGame({ record }: { record: (score: number) => void }) {
   </Panel>;
 }
 
+const diceRollDuration = 2600;
+
 export function DiceGame({ record }: { record: (score: number) => void }) {
   const [roll, setRoll] = useState<number | null>(null);
+  const [preview, setPreview] = useState<number | null>(null);
   const [streak, setStreak] = useState(0);
   const [result, setResult] = useState("Choose low (1–10) or high (11–20), then roll.");
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const rolling = preview !== null;
+  const face = preview ?? roll ?? "?";
+  useEffect(() => () => clearTimeout(timer.current), []);
+
   const guess = (high: boolean) => {
+    if (timer.current !== undefined) return;
     const value = Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * 20) + 1;
-    setRoll(value);
-    if ((value > 10) === high) {
-      const next = streak + 1;
-      setStreak(next);
-      record(next);
-      setResult(`Correct. Current streak: ${next}.`);
-    } else {
-      setResult(`Incorrect. Final streak: ${streak}. Try again.`);
-      setStreak(0);
+    const finish = () => {
+      timer.current = undefined;
+      setPreview(null);
+      setRoll(value);
+      if ((value > 10) === high) {
+        const next = streak + 1;
+        setStreak(next);
+        setResult(`Correct. Current streak ${next}.`);
+        record(next);
+      } else {
+        setResult(`Incorrect. Final streak ${streak}. Try again.`);
+        setStreak(0);
+      }
+    };
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+      return;
     }
+    const start = performance.now();
+    const spin = () => {
+      const elapsed = performance.now() - start;
+      if (elapsed >= diceRollDuration) { finish(); return; }
+      setPreview(previous => ((previous ?? roll ?? 0) % 20) + 1);
+      const interval = 55 + 185 * (elapsed / diceRollDuration) ** 2;
+      timer.current = setTimeout(spin, Math.min(interval, diceRollDuration - elapsed));
+    };
+    spin();
   };
   return <Panel className="wp-game-board" title="High or low" actions={
     <span className="wp-game-plate" aria-hidden="true"><Dices size={22}/></span>
   }>
     <p className="wp-help">Guess which half of a d20 the next roll will land in.</p>
-    <div className="wp-dice-result"><Dices size={35}/><strong>{roll ?? "?"}</strong><span>{result}</span></div>
+    <div className="wp-dice-result">
+      <Dices size={35} aria-hidden="true"/>
+      <strong className="wp-high-low-reel" data-state={rolling ? "spinning" : roll === null ? "ready" : "landed"} aria-hidden="true">
+        <span key={face}>{face}</span>
+      </strong>
+      <span role="status">
+        {!rolling && roll !== null && <span className="wp-sr-only">Rolled {roll}. </span>}
+        {rolling ? "Rolling…" : result}
+      </span>
+    </div>
     <div className="wp-inline-actions">
-      <Action secondary onClick={() => guess(false)}>Low · 1–10</Action>
-      <Action onClick={() => guess(true)}>High · 11–20</Action>
+      <Action secondary disabled={rolling} onClick={() => guess(false)}>Low · 1–10</Action>
+      <Action disabled={rolling} onClick={() => guess(true)}>High · 11–20</Action>
     </div>
   </Panel>;
 }

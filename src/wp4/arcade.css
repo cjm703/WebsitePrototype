@@ -19,3 +19,24 @@
 .wp-arcade-store-swatch { display: flex; width: 46px; height: 24px; margin-bottom: 7px; border: 1px solid var(--wp-outline); }
 .wp-arcade-store-swatch > span { flex: 1; }
 .wp-arcade-product-mark { color: var(--wp-user-accent); margin-bottom: 7px; }
+
+.wp-high-low-reel {
+  display: grid;
+  min-inline-size: 2.5ch;
+  place-items: center;
+  overflow: hidden;
+  line-height: 1.2;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wp-high-low-reel[data-state="spinning"] > span { animation: wp-high-low-spin 95ms ease-out both; }
+  .wp-high-low-reel[data-state="landed"] > span { animation: wp-high-low-land 180ms ease-out both; }
+  @keyframes wp-high-low-spin {
+    from { transform: translateY(45%); opacity: .5; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes wp-high-low-land {
+    from { transform: translateY(15%); }
+    to { transform: translateY(0); }
+  }
+}
