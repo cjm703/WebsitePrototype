@@ -18,12 +18,15 @@ try {
   assert.equal(navigation.sectionForPath(mappings["/investigations"]).label,"DM Area");
   assert.equal(navigation.sectionForPath("/interface").label,"Interface");
   assert.equal(navigation.sectionForPath("/interface/inet-page/article").label,"Wiki");
-  assert.equal(navigation.sectionForPath("/interface/inet-news").label,"Wiki");
+  assert.equal(navigation.sectionForPath(navigation.NEWS).label,"Interface");
   assert(navigation.isDMPath("/interface/cases/example"));
   assert(navigation.isDMPath("/interface/wiki-editor/new"));
   assert(navigation.isDMPath(navigation.WIKI_MAIN_PAGE_EDITOR));
   assert(navigation.isDMPath("/interface/dm-area/receipts"));
   assert(!navigation.isDMPath("/interface/commerce/treasury"));
+  assert(navigation.isDMPath("/interface/game"));
+  assert.equal(navigation.canonicalPath("/games"), navigation.ARCADE);
+  assert(navigation.sidebarLinks.every(link => link.to !== navigation.ARCADE && link.label !== "Arcade"));
 
   const campaign=model.newCampaign();const character={...model.newCharacter(),id:"player-a",name:"Test profile",profileSubtitle:"Travels the north road"};campaign.characters.push(character);
   campaign.dmProfileSubtitle="Keeps the campaign log";
@@ -41,7 +44,8 @@ try {
   const renderApplication = route => render(route, profileId ? { campaign, profileId, revision: 1, settings: {}, partyBalance: 0 } : null);
   const originalError=console.error;console.error=(...args)=>{if(!String(args[0]).includes("useLayoutEffect does nothing on the server"))originalError(...args);};
   try {
-    let html=renderApplication("/");assert(html.includes("Access code"));assert(html.includes("Enter the campaign"));assert(!html.includes("Open Commerce"));
+    let html=renderApplication("/");assert(html.includes("Sign-in name"));assert(html.includes("Password"));
+    assert(html.includes("Continue as DM"));assert(html.includes("Enter the campaign"));assert(!html.includes("Open Commerce"));
     for (const removed of ["Profile register","Campaign records","The campaign book","❧","Field notes","No player profiles yet","Local profiles on this browser","wp-book-folio"]) {
       assert(!html.includes(removed),`Login must omit ${removed}`);
     }
@@ -59,6 +63,7 @@ try {
     assert(!html.includes('class="wp-sidebar'));
     assert(!html.includes('aria-label="Open Quests"'));
     assert(html.includes("Session Log"));assert(html.includes("Open session log"));
+    assert(!html.includes(`href="${navigation.ARCADE}"`),"Arcade belongs in DM Area");
     assert(html.includes(`class="wp-button secondary wp-interface-customization" href="${navigation.CUSTOMIZATION}"`));
     assert(html.indexOf('id="wp-home-news"')<html.indexOf('id="wp-home-sessions"'));
     assert(html.indexOf('id="wp-home-sessions"')<html.indexOf('id="wp-home-calendar"'));
@@ -72,11 +77,17 @@ try {
     assert(!html.includes("wp-book-folio"));
     assert(!html.includes("People, places, campaign history, and rules."));
     assert(html.includes("<h1>Wiki</h1>"));assert(html.includes('aria-label="Search the Wiki"'));assert(!html.includes("Codex"));
+    assert.match(html, /<details class="wp-wiki-category-menu">/);assert(html.includes('aria-label="Find a category"'));
+    assert.doesNotMatch(html, /World Info|Features and Terms|href="\/interface\/inet-news"/);
     assert(html.includes("Start with the field guide."));assert(html.includes("Edit main page"));
+    html=renderApplication(navigation.NEWS);
+    assert(html.includes("Latest notice"));assert(!html.includes('aria-label="Wiki sections"'));
     html=renderApplication("/interface/inet-page/guide");
     assert(html.includes("<h1>Wiki Article</h1>"));assert(!html.includes("Codex"));
     html=renderApplication("/interface/inet-search?category=People");
     assert(html.includes("Existing article."));assert(!html.includes("Start with the field guide."));
+    html=renderApplication("/interface/inet-search?category=People&q=unmatched");
+    assert(html.includes("No articles match these filters."));assert(!html.includes("Existing article."));
     for(const removed of ['aria-label="Open Community"','aria-label="Open Headquarters"','aria-label="Roll dice"',"Saved on this browser","Record each session.","Next event","Campaign news","New campaign"])assert(!html.includes(removed),`${removed} must not remain on Interface`);
     for (const path of ["/interface/personal-files","/interface/dm-area"]) {
       html=renderApplication(path);
@@ -85,9 +96,12 @@ try {
     profileId = "player-a";
     html=renderApplication("/interface");assert(!html.includes('aria-label="Open DM Area"'));assert(html.includes("Test profile"));
     html=renderApplication("/");assert(html.includes("Travels the north road"));
-    html=renderApplication("/interface/customization");assert(html.includes("Edit login subtitle"));
+    html=renderApplication(navigation.CUSTOMIZATION);
+    assert(html.includes('aria-label="Customization tools"'));assert(html.includes('aria-label="Display mode"'));
+    assert(html.includes("My collection"));assert(html.includes("Sound effects"));
     html=renderApplication("/interface/inet-search");assert(html.includes("Start with the field guide."));assert(!html.includes("Edit main page"));
     html=renderApplication(navigation.WIKI_MAIN_PAGE_EDITOR);assert(html.includes("DM profile required"));
+    html=renderApplication(navigation.ARCADE);assert(html.includes("DM profile required"));assert(!html.includes("Alien Cat Runner"));
     html=renderApplication("/interface/dm-area");assert(html.includes("DM profile required"));
     html=renderApplication("/interface/personal-files");assert(html.includes("Test profile"));assert(html.includes("Hit points"));
     profileId = "";html=renderApplication("/interface/commerce");assert(!html.includes("Shop Directory"),"Deep links must not display campaign tools before profile login");

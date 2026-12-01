@@ -1,5 +1,6 @@
 import { normalizeAppearance } from "./appearance.ts";
 import { receiptAdjustmentModes, type CartLine } from "./campaign-model.ts";
+import { normalizeSoundSettings, profileDecoration, savedColors } from "./customization-model.ts";
 import { parseCampaign, validWikiArticle, type Campaign } from "./model.ts";
 import { nodeEditorView } from "./node-editor-view.ts";
 import type { adjustReceipt } from "./receipt-adjustments.ts";
@@ -7,7 +8,10 @@ import type { adjustReceipt } from "./receipt-adjustments.ts";
 export const CLOUD_PATH = "/wp4/api";
 export const ACCESS_CODE_PATTERN = /^[A-Za-z0-9_-]{32}$/;
 export const DRAFT_PREFIX = "wonderland-project-4:wiki-draft:v1:";
-export const SETTING = { appearance: "appearance", cart: "commerce-cart", nodeEditor: "node-editor" } as const;
+export const SETTING = {
+  appearance: "appearance", swatches: "theme-swatches", profile: "profile-decoration", sound: "sound-effects",
+  cart: "commerce-cart", nodeEditor: "node-editor",
+} as const;
 export type Settings = Record<string, unknown>;
 export type ImportedSetting = { profile_id: string; setting: string; value: unknown };
 export type Snapshot = { campaign: Campaign; revision: number; partyBalance: number };
@@ -51,7 +55,8 @@ export function cloudCampaign(raw: unknown) {
 }
 
 export function isSettingAllowed(key: string, profileId: string) {
-  return key === SETTING.appearance || key === SETTING.cart || profileId === "dm" && (
+  return key === SETTING.appearance || key === SETTING.swatches || key === SETTING.profile || key === SETTING.sound ||
+    key === SETTING.cart || profileId === "dm" && (
     key === SETTING.nodeEditor || key.startsWith(DRAFT_PREFIX) && key.length <= 500
   );
 }
@@ -60,6 +65,9 @@ export function parseSetting(key: string, value: unknown, profileId: string): un
   if (!isSettingAllowed(key, profileId)) throw new Error("This setting is unavailable for this profile.");
   if (value === null) return null;
   if (key === SETTING.appearance && record(value)) return normalizeAppearance(value);
+  if (key === SETTING.swatches && Array.isArray(value)) return savedColors(value);
+  if (key === SETTING.profile && record(value)) return profileDecoration(value);
+  if (key === SETTING.sound && record(value)) return normalizeSoundSettings(value);
   if (key === SETTING.cart && Array.isArray(value)) return normalizeCart(value);
   if (key === SETTING.nodeEditor && record(value)) return nodeEditorView(value);
   if (key.startsWith(DRAFT_PREFIX) && record(value) && validWikiArticle(value.article, true) &&

@@ -7,8 +7,10 @@ export const heraldicMarks = [
   ["lantern", "Lantern"],
 ] as const;
 
-export type HeraldicMarkId = (typeof heraldicMarks)[number][0];
+export const arcadeMarks = [["moth", "Moth"], ["moon", "Crescent moon"], ["crown", "Crown"], ["laurels", "Laurels"]] as const;
+
+export type HeraldicMarkId = (typeof heraldicMarks)[number][0] | (typeof arcadeMarks)[number][0];
 
 export function isHeraldicMark(value: unknown): value is HeraldicMarkId {
-  return heraldicMarks.some(([id]) => id === value);
+  return [...heraldicMarks, ...arcadeMarks].some(([id]) => id === value);
 }

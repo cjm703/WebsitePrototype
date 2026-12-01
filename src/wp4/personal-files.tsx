@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { healthTone, rarityTone } from "./appearance";
 import { useWP4Cloud } from "./cloud-context";
 import { Navigate, useParams } from "react-router";
 import { armorClass, balance, changeHealth, endEffectTurn, grantItem, putRecord, talentCardIds, type InformationRecord, type SourceRecord } from "./campaign-model";
@@ -62,7 +63,7 @@ function Sheet({ campaign, update, character }: CharacterPage) {
   const change = (amount: number) => update(current => changeHealth(current, character.id, amount, true));
   return <>
     <div className="wp-feature-metrics">
-      <Metric label="Hit points" value={`${character.hp} / ${character.maxHp}`}/>
+      <Metric label="Hit points" value={<span data-wp-health={healthTone(character.hp, character.maxHp)}>{character.hp} / {character.maxHp}</span>}/>
       <Metric label="Defense" value={armor} detail={`${character.armor} base · ${armor - character.armor} equipment`}/>
       <Metric label="Level" value={character.level}/>
     </div>
@@ -265,7 +266,7 @@ function Inventory({ campaign, update, character, isDM, equippedOnly = false }: 
           <dt>Quantity</dt><dd>{current.holding.quantity}</dd>
           <dt>Weight each</dt><dd>{current.item.weight}</dd>
           {current.item.category && <><dt>Category</dt><dd>{current.item.category}</dd></>}
-          {current.item.rarity && <><dt>Rarity</dt><dd>{current.item.rarity}</dd></>}
+          {current.item.rarity && <><dt>Rarity</dt><dd data-wp-rarity={rarityTone(current.item.rarity)}>{current.item.rarity}</dd></>}
           {current.item.armor > 0 && <><dt>Defense bonus</dt><dd>{current.item.armor}</dd></>}
           {current.item.damage && <><dt>Damage or effect</dt><dd>{current.item.damage}</dd></>}
         </dl>

@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { healthTone } from "./appearance";
 import { armorClass, changeHealth, endEffectTurn, putRecord, webAssetUrl, type BattleEntry, type MusicTrack } from "./campaign-model";
+import { useWP4Cloud } from "./cloud-context";
+import { SETTING } from "./cloud-model";
+import { playWP4Sound } from "./customization-sounds";
 import { id, initiativeOrder, nextTurn, type Campaign, type Character, type Combatant } from "./model";
 import { Action, EditorDialog, EmptyState, Metric, Notice, PageActions, Panel, type PageProps } from "./ui";
 import { FilterSelect, IndexButton, Workspace, optionList, type Role } from "./workspace";
 
 const dicePattern = /^(\d{0,2})d(\d{1,4})([+-]\d{1,5})?$/i;
-export function rollDice(expression: string) {
+function diceResult(expression: string) {
   const match = dicePattern.exec(expression.replace(/\s/g, ""));
   if (!match) throw new Error("Enter dice in a form such as 2d6+1.");
   const count = Number(match[1] || 1);
@@ -16,8 +20,9 @@ export function rollDice(expression: string) {
   const rolls = Array.from(crypto.getRandomValues(new Uint32Array(count)), value => value % sides + 1);
   const total = rolls.reduce((sum, value) => sum + value, modifier);
   const breakdown = [...rolls, ...(modifier ? [modifier] : [])].map((value, index) => index === 0 ? String(value) : value < 0 ? `− ${Math.abs(value)}` : `+ ${value}`).join(" ");
-  return `${count}d${sides}${modifier > 0 ? "+" : ""}${modifier || ""} = ${total} (${breakdown})`;
+  return { count, text: `${count}d${sides}${modifier > 0 ? "+" : ""}${modifier || ""} = ${total} (${breakdown})` };
 }
+export function rollDice(expression: string) { return diceResult(expression).text; }
 
 function addBattleEntry(state: Campaign, kind: BattleEntry["kind"], author: string, body: string): Campaign {
   const record = { id: id(), round: state.encounter.round, kind, author, body };
@@ -100,7 +105,7 @@ function Vitals({ campaign, update, character, canEdit, author }: PageProps & { 
     `${character.name} · ${character.hp}/${character.maxHp} HP · ${character.wounds ?? 0} wounds · ${character.tempHp ?? 0} temporary HP · ${armorClass(state, character)} defense`));
   return <Panel title={character.name} actions={canEdit && <Action secondary onClick={() => setEditing(true)}>Edit vitals</Action>}>
     <div className="wp-feature-metrics wp-combat-vitals">
-      <Metric label="Hit points" value={`${character.hp} / ${character.maxHp}`}/>
+      <Metric label="Hit points" value={<span data-wp-health={healthTone(character.hp, character.maxHp)}>{character.hp} / {character.maxHp}</span>}/>
       <Metric label="Wounds" value={character.maxWounds ? `${character.wounds ?? 0} / ${character.maxWounds}` : character.wounds ?? 0}/>
       <Metric label="Temporary HP" value={character.tempHp ?? 0}/>
       <Metric label="Defense" value={armorClass(campaign, character)} detail={character.reduction ? `${character.reduction} reduction` : undefined}/>
@@ -136,7 +141,7 @@ function InitiativeList({ campaign, update, isDM, editCombatant, author }: Comba
     return <li className="wp-combat-initiative" key={row.id} data-active={active}>
       <div><strong>{row.name}</strong><p className="wp-help">Initiative {row.initiative}{active ? " · Current turn" : ""}</p></div>
       <div className="wp-compact-actions">
-        <span className="wp-help">{row.hp}/{row.maxHp} encounter HP</span>
+        <span className="wp-help" data-wp-health={healthTone(row.hp, row.maxHp)}>{row.hp}/{row.maxHp} encounter HP</span>
         {isDM && <>
           <Action secondary disabled={!row.hp} aria-label={`Damage ${row.name} by one`} onClick={() => change(row, -1)}>−</Action>
           <Action secondary disabled={row.hp === row.maxHp} aria-label={`Heal ${row.name} by one`} onClick={() => change(row, 1)}>+</Action>
@@ -148,6 +153,7 @@ function InitiativeList({ campaign, update, isDM, editCombatant, author }: Comba
 }
 
 function TableFeed({ campaign, update, character, author }: PageProps & { character?: Character; author: string }) {
+  const { settings } = useWP4Cloud();
   const [note, setNote] = useState("");
   const [formula, setFormula] = useState("");
   const [filter, setFilter] = useState("All entries");
@@ -162,7 +168,11 @@ function TableFeed({ campaign, update, character, author }: PageProps & { charac
     setMessage("");
   };
   const roll = (expression: string) => {
-    try { post("Roll", rollDice(expression)); }
+    try {
+      const result = diceResult(expression);
+      post("Roll", result.text);
+      playWP4Sound(settings[SETTING.sound], "diceRoll", result.count);
+    }
     catch (error) { setMessage((error as Error).message); }
   };
   const playCard = () => {
@@ -170,6 +180,7 @@ function TableFeed({ campaign, update, character, author }: PageProps & { charac
     if (!card) return;
     try {
       post("Card", [`${character?.name} plays ${card.name}.`, card.roll ? rollDice(card.roll) : "", card.description].filter(Boolean).join("\n").slice(0, 50000));
+      playWP4Sound(settings[SETTING.sound], "successChime");
     } catch (error) {
       setMessage((error as Error).message);
     }

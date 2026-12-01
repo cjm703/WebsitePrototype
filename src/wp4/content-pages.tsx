@@ -1,13 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
-import { CalendarDays, Dices, Gem, Plus } from "lucide-react";
+import { CalendarDays, Plus } from "lucide-react";
 import { putRecord, type CalendarEvent, type TimelineEvent } from "./campaign-model";
 import { sessionLogPath } from "./navigation";
 import { CALENDAR_NAME_MAX_LENGTH, calendarDateLabel, calendarKey, DEFAULT_CALENDAR_NAMES, FIRST_CALENDAR_DATE, MONTH_NAMES } from "./campaign-calendar";
 import { CalendarGrid } from "./calendar-grid";
 import { ChronicleDate } from "./ledger-ornaments";
-import { Action, CharacterSelect, dateLabel, EditorDialog, EmptyState, EntityManager, localDate, Metric, Notice, option, PageActions, Panel, type FormField, type PageProps } from "./ui";
-import type { Role } from "./workspace";
+import { Action, dateLabel, EditorDialog, EmptyState, EntityManager, Metric, option, PageActions, Panel, SetupLink, type FormField, type PageProps } from "./ui";
+import { FilterInput, matchesSearch, type Role } from "./workspace";
+
+export function CampaignNews({ campaign, isDM }: PageProps & Role) {
+  const [query, setQuery] = useState("");
+  const news = campaign.notices.filter(row => matchesSearch(query, row.title, row.body, row.category)).sort((a, b) => b.date.localeCompare(a.date));
+  return <>
+    <PageActions><FilterInput label="Search news" value={query} onChange={setQuery}/>{isDM && <SetupLink to="/interface/dm-area/news">Manage news</SetupLink>}</PageActions>
+    {news.length ? <div className="wp-feature-list">{news.map(row => <Panel key={row.id} title={row.title}>
+      <p className="wp-help">{[row.category, row.date && dateLabel(row.date)].filter(Boolean).join(" · ")}</p><p className="wp-preserve-text">{row.body}</p>
+    </Panel>)}</div> : <EmptyState title={query ? "No matching news" : "No news yet"}>{query ? "Try a different search." : "Campaign news will appear here."}</EmptyState>}
+  </>;
+}
 
 export function Timeline({campaign,update}:PageProps) {
   const[editing,setEditing]=useState<TimelineEvent|"new"|null>(null);const[filter,setFilter]=useState("All");
@@ -81,45 +92,5 @@ export function Calendar({campaign,update,isDM=false}:PageProps&{isDM?:boolean})
         setSelected(date);
       }} remove={editing === "new" ? undefined : () => update(state => ({ ...state, calendarEvents: state.calendarEvents.filter(row => row.id !== editing.id) }))}
       close={() => setEditing(null)}/>}
-  </>;
-}
-function shuffledTiles() { const values=["⚔","♜","♞","♛","✦","☽","⚑","✧"];return [...values,...values].map(value=>({value,sort:crypto.getRandomValues(new Uint32Array(1))[0]})).sort((a,b)=>a.sort-b.sort).map(row=>row.value); }
-function MemoryGame({record}:{record:(score:number)=>void}) {
-  const[tiles,setTiles]=useState(shuffledTiles);const[shown,setShown]=useState<number[]>([]);const[matched,setMatched]=useState<number[]>([]);const[moves,setMoves]=useState(0);const[busy,setBusy]=useState(false);const timer=useRef<ReturnType<typeof setTimeout>>();
-  useEffect(()=>()=>clearTimeout(timer.current),[]);
-  const reveal=(index:number)=>{if(busy||shown.includes(index)||matched.includes(index))return;if(!shown.length){setShown([index]);return;}const pair=[shown[0],index];setShown(pair);setMoves(m=>m+1);if(tiles[pair[0]]===tiles[pair[1]]){const next=[...matched,...pair];setMatched(next);setShown([]);if(next.length===tiles.length)record(Math.max(1,1000-(moves+1)*10));}else{setBusy(true);timer.current=setTimeout(()=>{setShown([]);setBusy(false);},850);}};
-  return <Panel className="wp-game-board" title="Rune memory" actions={<span className="wp-game-plate" aria-hidden="true"><Gem size={22}/></span>}><p className="wp-help">Find the eight matching pairs. Fewer turns give a higher score.</p><div className="wp-game-stats"><span>{moves} {moves===1?"turn":"turns"}</span><span>{matched.length/2} / 8 pairs</span></div><div className="wp-memory-grid">{tiles.map((tile,index)=><button key={index} className={matched.includes(index)?"matched":""} aria-label={matched.includes(index)?`Matched ${tile}`:shown.includes(index)?`Revealed ${tile}`:`Reveal tile ${index+1}`} disabled={matched.includes(index)||busy} onClick={()=>reveal(index)}>{matched.includes(index)||shown.includes(index)?tile:"?"}</button>)}</div>{matched.length===tiles.length&&<Notice>Complete. Score: {Math.max(1,1000-moves*10)}.</Notice>}<Action secondary onClick={()=>{clearTimeout(timer.current);setTiles(shuffledTiles());setShown([]);setMatched([]);setMoves(0);setBusy(false);}}>New game</Action></Panel>;
-}
-function DiceGame({record}:{record:(score:number)=>void}) {
-  const[roll,setRoll]=useState<number|null>(null);const[streak,setStreak]=useState(0);const[result,setResult]=useState("Choose low (1–10) or high (11–20), then roll.");
-  const guess=(high:boolean)=>{const value=Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*20)+1;setRoll(value);if((value>10)===high){const next=streak+1;setStreak(next);record(next);setResult(`Correct. Current streak: ${next}.`);}else{setResult(`Incorrect. Final streak: ${streak}. Try again.`);setStreak(0);}};
-  return <Panel className="wp-game-board" title="High or low" actions={<span className="wp-game-plate" aria-hidden="true"><Dices size={22}/></span>}><p className="wp-help">Guess which half of a d20 the next roll will land in. This game uses no campaign gold.</p><div className="wp-dice-result"><Dices size={35}/><strong>{roll??"?"}</strong><span>{result}</span></div><div className="wp-inline-actions"><Action secondary onClick={()=>guess(false)}>Low · 1–10</Action><Action onClick={()=>guess(true)}>High · 11–20</Action></div></Panel>;
-}
-export function Games({ campaign, update, isDM, profileId }: PageProps & Role) {
-  const [selected, setSelected] = useState("");
-  const characterId = isDM ? selected : profileId || "";
-  const shown = (game: string) => !campaign.arcade.hiddenGames.includes(game);
-  const scores = campaign.scores.filter(row => shown(row.game)).sort((a, b) => b.score - a.score);
-  const record = (game: string, score: number) => update(state => {
-    const old = state.scores.find(row => row.characterId === characterId && row.game === game);
-    if (old && old.score >= score) return state;
-    const row = { id: old?.id ?? crypto.randomUUID(), characterId, game, score, date: localDate() };
-    return { ...state, scores: old ? state.scores.map(entry => entry.id === old.id ? row : entry) : [...state.scores, row] };
-  });
-  return <>
-    {isDM && <PageActions><CharacterSelect label="Score profile" campaign={campaign} value={selected} onChange={setSelected}/>
-      <p className="wp-help">Scores use the selected character, or the campaign when no character is selected.</p>
-    </PageActions>}
-    <div className="wp-two-columns">
-      {shown("Rune memory") && <MemoryGame key={characterId} record={score => record("Rune memory", score)}/>}
-      {shown("High or low") && <DiceGame key={`dice-${characterId}`} record={score => record("High or low", score)}/>}
-    </div>
-    {!shown("Rune memory") && !shown("High or low") && <EmptyState title="No games enabled">Available games will appear here.</EmptyState>}
-    <Panel title="Best scores">{scores.length ? <div className="wp-table-scroll"><table className="wp-table">
-      <thead><tr><th>Character</th><th>Game</th><th>Best score</th><th>Date</th></tr></thead><tbody>{scores.map(row => <tr key={row.id}>
-        <td>{[...campaign.characters, ...campaign.archivedCharacters].find(character => character.id === row.characterId)?.name ?? "Campaign"}</td>
-        <td>{row.game}</td><td>{row.score}</td><td>{dateLabel(row.date)}</td>
-      </tr>)}</tbody>
-    </table></div> : <p className="wp-help">No scores yet.</p>}</Panel>
   </>;
 }

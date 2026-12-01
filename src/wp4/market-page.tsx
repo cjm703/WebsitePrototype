@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Coins, Minus, Plus, ShoppingCart, Store } from "lucide-react";
+import { rarityTone } from "./appearance";
 import { balance, cartLineTotal, putRecord, shopTradingStatus, type CartLine, type Item, type Shop } from "./campaign-model";
 import { useWP4Cloud } from "./cloud-context";
 import { normalizeCart, SETTING } from "./cloud-model";
+import { playWP4Sound } from "./customization-sounds";
 import { accountOptions, receiptPath, type CommerceProps } from "./economy-pages";
 import { id } from "./model";
 import { TREASURY } from "./navigation";
@@ -129,6 +131,7 @@ export function Market(props: CommerceProps) {
         setCartOpen(false);
         setMessage(`Purchase complete. Paid ${gold(receipt.total)}.`);
         setReceiptHref(receiptPath(receiptId, Boolean(isDM && activeAccount)));
+        playWP4Sound(connection.read().cloud?.settings[SETTING.sound], "successChime");
       }}/>}
   </>;
 }
@@ -202,7 +205,8 @@ function Storefront({ campaign, shop, isDM, profileId, edit, featuredItem, addIt
         return <article className="wp-panel wp-stock-card" key={item.id}>
           {image && <figure><img className="wp-workspace-thumbnail" src={image.source} alt={image.name}/>{image.credit && <figcaption>{image.credit}</figcaption>}</figure>}
           <h3>{item.name}</h3>
-          <p className="wp-help">{[item.category, item.rarity].filter(Boolean).join(" · ")}</p>
+          <p className="wp-help">{item.category}{item.category && item.rarity && " · "}{item.rarity &&
+            <span data-wp-rarity={rarityTone(item.rarity)}>{item.rarity}</span>}</p>
           {item.description && <p className="wp-preserve-text">{item.description}</p>}
           <div className="wp-market-price"><strong>{gold(item.price)}</strong><span>{item.stock ? `${item.stock} in stock` : "Out of stock"}</span></div>
           <Action secondary disabled={item.stock <= selected} onClick={() => addItem(item)}>Add to cart{selected > 0 && ` · ${selected} in cart`}</Action>

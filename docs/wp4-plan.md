@@ -20,11 +20,11 @@ The additional tools are kept inside their matching sections:
 - Headquarters, Community, Quests, and Workshop links return to Interface. Existing strongholds, posts, quests, blueprints, and work orders stay in the campaign backup.
 - Investigations, player management, and content management are inside DM Area.
 
-Old WP4 URLs redirect to these locations. Campaign data is preserved. Calendar, Session Log, Campaign Timeline, Arcade, and Customization stay in the interface's tools area, like the main website.
+Old WP4 URLs redirect to these locations. Campaign data is preserved. Calendar, Session Log, Campaign Timeline, and Customization stay in the Interface tools area. The Arcade is in DM Area.
 
 | Main website area | WP4 page | Implemented behavior |
 | --- | --- | --- |
-| Login/profile selection | Login | Player and DM access codes, logout, and profile display settings |
+| Login/profile selection | Login | Player passwords, passwordless DM entry on trusted browsers, logout, and profile display settings |
 | Intelli Interface | Interface | News, recent Session Log entries, month calendar, and search across published wiki articles, sessions, visible map locations, and available shop catalogs |
 | Personal Files | Character, Progression, Inventory, Cards, Information | Character picker, sheet, timed effects, source trackers, experience, node progress, magic lists, equipment, money, inventory, cards, and folders |
 | I-Net wiki | Wiki, Wiki Studio, and Wiki Editor | Searchable articles with illuminated initials, block editing, live preview, automatic drafts, version history, and link graph |
@@ -39,7 +39,7 @@ Old WP4 URLs redirect to these locations. Campaign data is preserved. Calendar, 
 | Campaign timeline | Timeline | Milestones, categories, and links to sessions |
 | Map | Map | One interactive canvas with a compass at the heading, a side panel, image settings, pins, zoom, pan, layers, fog, routes, and article links |
 | Evidence cases and board | Investigations | Cases, searchable evidence, pinned notes, and labeled connections |
-| Arcade | Games | Rune memory, high/low dice, character best scores |
+| Arcade | DM Area → Arcade | Snake, Alien Cat Runner, Party Color, Rhythm Circles, Boss Fight, Doodle Jump, Rune memory, High or low, scores, and a customization shop |
 | DM Area | Campaign tools | Foldout phone index, player archive and restore, system status, image storage, shared files, tags, news, player appearance, calendar, arcade, and backups |
 | Customization | Customization | Separate light and dark palettes per profile |
 
@@ -67,11 +67,11 @@ Campaign dates use a `wp4:` prefix internally, so they can be distinguished from
 
 ## Sign in and import
 
-Use the same access code on each device. The DM creates player codes in **DM Area → Players → Access code**. Generating a new code for a profile revokes its earlier sessions. Campaign members can edit shared records such as the session log. The server gives the DM control of administration, player grants, and refunds, and checks the account and shop limits for each purchase.
+The DM sets each player's sign-in name and password in **DM Area → Players → Sign-in settings**. Players use the same credentials on each device. Updating them signs that player out of earlier sessions. The DM can select **Continue as DM** on a trusted browser. A setup or recovery code authorizes a new browser once, and the DM can manage the current browser under **DM Area → System status**.
 
-To move an earlier browser campaign, sign in as DM from that browser and open **Campaign settings → Review earlier browser data**. Review the data before replacing the shared campaign. A WP4 JSON backup can also be imported from another browser. Existing profiles keep their names and records, and the DM issues their cloud access codes after import.
+To move an earlier browser campaign, sign in as DM from that browser and open **Campaign settings → Review earlier browser data**. Review the data before replacing the shared campaign. A WP4 JSON backup can also be imported from another browser. Existing profiles keep their names and records. The DM sets up player sign-in after importing new profiles.
 
-General pages correspond to the main site. Individual sci-fi subsystems, firearm assemblies, original arcade games, and advanced graphical editors are replaced by simpler fantasy tools. Their original data is not used.
+The Arcade keeps game scores and purchases in WP4. Arcade credits are separate from Treasury gold and buy colors, palettes, heraldic marks, and sound effects for the DM's Customization settings.
 
 ## Verification
 
@@ -95,7 +95,7 @@ If a package manager is available, `pnpm dev` (or `npm run dev`) also starts the
 
 The dedicated address is [wp4.voltengraad.com](https://wp4.voltengraad.com/). Vercel sends its entry requests to WP4 on that hostname. The main site also serves WP4 at [voltengraad.com/wp4](https://voltengraad.com/wp4/). The production project deploys from the repository's `main` branch.
 
-Vercel and the Vite preview send `/wp4/api` to the linked Supabase project's `wp4` Edge Function. A local preview uses the shared WP4 campaign by default. Set `WP4_EDGE_ORIGIN` to point the Vite proxy at a test backend. Deploy the WP4 migration and the `wp4` function before publishing frontend changes that depend on a new backend version.
+Vercel and the Vite preview send `/wp4/api` to the linked Supabase project's `wp4` Edge Function. A local preview uses the shared WP4 campaign by default. Set `WP4_EDGE_ORIGIN` to point the Vite proxy at a test backend. Apply `20261130010000_wp4_passwords_and_dm_browsers.sql` and deploy the `wp4` function before publishing the new sign-in frontend.
 ## Foldout Ledger design
 
 The design uses three book leaves with a chapter index, a wide reading page, and a narrow Blackthorn border. The login page is the entry point. On smaller screens the index becomes a Contents disclosure. The right border covers the full height of the book on desktop and becomes a horizontal band below the reading page on phones. The decorations occupy dedicated space clear of text and controls. Dialogs, editors, the nested tools, customization, and the remaining campaign pages share the paper and ink treatment.

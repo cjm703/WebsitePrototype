@@ -4,24 +4,30 @@
 .wp-editor-workspace {
   --player-textColor: var(--wp-user-text);
   --player-labelColor: var(--wp-muted-text);
-  --player-tagText: var(--wp-muted-text);
+  --player-tagText: var(--wp-theme-tag-text, var(--wp-muted-text));
+  --player-tagBg: var(--wp-theme-tag-solid, var(--wp-surface));
   --player-accentColor: var(--wp-user-accent);
+  --player-headerColor: var(--wp-theme-heading, var(--wp-user-text));
+  --player-buttonColor: var(--wp-theme-button-text, var(--wp-user-text));
   --player-panelBorder: var(--wp-outline);
-  --player-dividerColor: var(--wp-outline);
-  --player-cardBg: var(--wp-user-panel);
-  --player-uiButtonBg: var(--wp-surface);
-  --player-toolbarBg: var(--wp-surface);
-  --player-inputBg: var(--wp-user-panel);
-  --player-rarityUncommon: var(--wp-user-accent);
-  --player-hpWarning: var(--wp-ledger-ink, var(--wp-user-accent));
-  --player-hpCritical: #903e35;
+  --player-dividerColor: var(--wp-theme-divider, var(--wp-outline));
+  --player-cardBg: var(--wp-theme-card-solid, var(--wp-user-panel));
+  --player-uiButtonBg: var(--wp-theme-button-solid, var(--wp-surface));
+  --player-toolbarBg: var(--wp-theme-toolbar-solid, var(--wp-surface));
+  --player-inputBg: var(--wp-theme-input-solid, var(--wp-user-panel));
+  --player-rarityCommon: var(--wp-theme-common, var(--wp-muted-text));
+  --player-rarityUncommon: var(--wp-theme-uncommon, var(--wp-user-accent));
+  --player-rarityRare: var(--wp-theme-rare, var(--wp-user-accent));
+  --player-hpHealthy: var(--wp-theme-healthy, var(--wp-user-accent));
+  --player-hpWarning: var(--wp-theme-warning, var(--wp-ledger-ink, var(--wp-user-accent)));
+  --player-hpCritical: var(--wp-theme-critical, #903e35);
   --wp-editor-tint: color-mix(in srgb, var(--wp-user-panel), var(--wp-user-accent) 14%);
   min-width: 0;
   color: var(--wp-user-text);
   font-family: var(--wp-serif), Georgia, serif;
   font-variant-numeric: lining-nums tabular-nums;
 }
-:root[data-wp4-mode="dark"] .wp-editor-workspace { --player-hpCritical: #f29283; }
+:root[data-wp4-mode="dark"] .wp-editor-workspace { --player-hpCritical: var(--wp-theme-critical, #f29283); }
 .wp-editor-workspace button, .wp-editor-workspace input, .wp-editor-workspace select, .wp-editor-workspace textarea { font-family: inherit; }
 .wp-editor-workspace :is(button,input,select,textarea,[contenteditable]):focus-visible {
   outline: 2px solid var(--wp-user-accent);

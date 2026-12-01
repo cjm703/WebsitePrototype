@@ -3,13 +3,18 @@ import type { Campaign } from "./model";
 
 type Requests = {
   load: [Record<string, never>, CloudState];
-  "sign-in": [{ code: string; replacement?: string }, { profileId: string }];
+  "sign-in": [{ loginName: string; password: string }, { profileId: string }];
+  "dm-continue": [Record<string, never>, { profileId: string }];
+  "dm-setup": [{ code: string; recoveryCode?: string }, { profileId: string }];
+  "dm-remember-browser": [Record<string, never>, Record<string, never>];
+  "dm-forget-browser": [Record<string, never>, Record<string, never>];
   "sign-out": [Record<string, never>, Record<string, never>];
   save: [{ revision: number; campaign: Campaign; importedSettings?: ImportedSetting[] }, Snapshot];
   command: [{ revision: number; command: CampaignCommand }, Snapshot];
   "get-setting": [{ setting: string; profileId?: string }, { value: unknown }];
   "put-setting": [{ setting: string; value: unknown; profileId?: string }, { value: unknown }];
-  "issue-code": [{ profileId: string }, { code: string }];
+  "get-player-login": [{ profileId: string }, { loginName: string | null }];
+  "set-player-login": [{ profileId: string; loginName: string; password: string }, { loginName: string }];
 };
 
 export class CloudError extends Error {

@@ -238,7 +238,7 @@ try {
     "interface/personal-files/inventory":"Full Inventory",
     "interface/personal-files/cards":"Node Trees",
     "interface/personal-files/information":"Information folders",
-    "interface/inet-search":"World Info",
+    "interface/inet-search":"Find a category",
     "interface/search-results?q=Test":"Wiki articles",
     "interface/inet-news":"Search news",
     "interface/inet-page/article":"Article contents",
@@ -261,7 +261,8 @@ try {
     "interface/dm-area/calendar":"Print month",
     "interface/dm-area/arcade":"Open Arcade",
     "interface/cases":"New case",
-    "interface/game":"Rune memory",
+    "interface/dm-area/game":"Rune memory",
+    "interface/dm-area/game?tab=Customization+shop":"arcade credits",
     "interface/calendar":"Print month",
     "interface/campaign-timeline":"New event",
   };

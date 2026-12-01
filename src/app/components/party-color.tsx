@@ -77,9 +77,9 @@ function cursorColorForName(name: string): string {
   return CURSOR_COLORS[Math.abs(hash) % CURSOR_COLORS.length];
 }
 
-export function PartyColor({ onBack }: { onBack: () => void }) {
+export function PartyColor({ onBack, solo = false }: { onBack: () => void; solo?: boolean }) {
   const isPageVisible = usePageVisibility();
-  const currentUser = safeGetItem("inet-user") || "";
+  const currentUser = solo ? "" : safeGetItem("inet-user") || "";
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gridRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -149,7 +149,7 @@ export function PartyColor({ onBack }: { onBack: () => void }) {
       ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
       if (state.canvasData) {
         const img = new Image();
-        img.onload = () => { ctx.drawImage(img, 0, 0); };
+        img.onload = () => { if (!cancelled && !isDrawingRef.current) ctx.drawImage(img, 0, 0); };
         img.src = state.canvasData;
       }
     };
@@ -198,7 +198,7 @@ export function PartyColor({ onBack }: { onBack: () => void }) {
 
   // Poll other cursors (pauses when tab hidden)
   useEffect(() => {
-    if (!showOtherPlayers || !isPageVisible) { setOtherCursors({}); return; }
+    if (solo || !showOtherPlayers || !isPageVisible) { setOtherCursors({}); return; }
 
     const interval = setInterval(() => {
       void appStore.loadPartyColorCursors<CursorsMap>({}).then((map) => {
@@ -214,7 +214,7 @@ export function PartyColor({ onBack }: { onBack: () => void }) {
       }).catch(() => setOtherCursors({}));
     }, 500);
     return () => clearInterval(interval);
-  }, [currentUser, showOtherPlayers, isPageVisible]);
+  }, [currentUser, showOtherPlayers, isPageVisible, solo]);
 
   const saveCanvas = useCallback(() => {
     const canvas = canvasRef.current;
@@ -281,6 +281,7 @@ export function PartyColor({ onBack }: { onBack: () => void }) {
 
   // Mouse events go on the grid overlay (top layer), but we compute positions based on the underlying canvas
   const handleMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
     isDrawingRef.current = true;
     const pos = getCanvasPos(e);
     lastPosRef.current = pos;
@@ -343,7 +344,7 @@ export function PartyColor({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <div className="flex flex-col items-center gap-4">
+    <div className="flex flex-col items-center gap-4" data-party-color={solo ? "solo" : undefined}>
       {/* Drawing Prompt */}
       {prompt && (
         <div
@@ -372,6 +373,7 @@ export function PartyColor({ onBack }: { onBack: () => void }) {
           <div
             ref={wrapperRef}
             className="relative"
+            data-party-board={solo ? "" : undefined}
             style={{ width: displaySize + 12, height: displaySize + 12 }}
           >
             <div
@@ -395,10 +397,11 @@ export function PartyColor({ onBack }: { onBack: () => void }) {
                 ref={gridRef}
                 width={displaySize}
                 height={displaySize}
-                onMouseDown={handleMouseDown}
-                onMouseMove={handleMouseMove}
-                onMouseUp={handleMouseUp}
-                onMouseLeave={handleMouseLeave}
+                onPointerDown={handleMouseDown}
+                onPointerMove={handleMouseMove}
+                onPointerUp={handleMouseUp}
+                onPointerLeave={handleMouseLeave}
+                onPointerCancel={handleMouseLeave}
                 style={{
                   position: "absolute",
                   top: 6, // 2px sunken border + 4px padding
@@ -406,6 +409,7 @@ export function PartyColor({ onBack }: { onBack: () => void }) {
                   width: displaySize,
                   height: displaySize,
                   cursor: "crosshair",
+                  touchAction: "none",
                 }}
               />
             </div>
@@ -609,7 +613,7 @@ export function PartyColor({ onBack }: { onBack: () => void }) {
               SETTINGS:
             </div>
             <div className="flex flex-col gap-1.5">
-              <button
+              {!solo && <button
                 onClick={() => setShowOtherPlayers(!showOtherPlayers)}
                 className={`${retro.button} px-3 py-1.5 text-[11px] flex items-center gap-2 w-full`}
                 style={{
@@ -618,7 +622,7 @@ export function PartyColor({ onBack }: { onBack: () => void }) {
               >
                 {showOtherPlayers ? <Eye size={12} /> : <EyeOff size={12} />}
                 {showOtherPlayers ? "PLAYERS: ON" : "PLAYERS: OFF"}
-              </button>
+              </button>}
               <button
                 onClick={() => setShowGrid(!showGrid)}
                 className={`${retro.button} px-3 py-1.5 text-[11px] flex items-center gap-2 w-full`}

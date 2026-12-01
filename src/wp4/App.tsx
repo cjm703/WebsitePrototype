@@ -3,11 +3,13 @@ import { Link, Route, Routes, useLocation, useNavigate, useSearchParams, Navigat
 import { ArrowDownToLine, ArrowLeft, ArrowRight, Check, Feather, LogOut, Moon, Plus, Settings, Sun, Trash2, Upload, Users, X } from "lucide-react";
 import { ATTRIBUTES, id, newCharacter, profileSubtitle, PROFILE_SUBTITLE_LIMIT, type Campaign, type Character, type Combatant, type Session } from "./model";
 import { applyAppearance, normalizeAppearance, type Appearance } from "./appearance";
-import { AppearanceSettings, ProfileSubtitleSettings } from "./appearance-page";
+import { CustomizationPage } from "./customization-page";
+import { profileDecoration } from "./customization-model";
+import { playWP4Sound } from "./customization-sounds";
 import { CampaignPages } from "./campaign-pages";
 import { InterfaceHome } from "./interface-home";
 import { LoginPage } from "./login-page";
-import { HOME, SESSION_LOG, canonicalPath, isDMPath, sectionForPath, sectionTabs, sessionLogPath, sidebarLinks } from "./navigation";
+import { CUSTOMIZATION, HOME, SESSION_LOG, canonicalPath, isDMPath, sectionForPath, sectionTabs, sessionLogPath, sidebarLinks } from "./navigation";
 import { putRecord } from "./campaign-model";
 import { ArtworkCredits, FoldoutIndex, FoldoutMargin, FoldoutVine, bookPageTitle } from "./book-design";
 import { SectionNavigation } from "./section-navigation";
@@ -16,7 +18,7 @@ import { WP4CloudContext } from "./cloud-context";
 import { cloudCampaign, SETTING, type ImportedSetting } from "./cloud-model";
 import { readBrowserBackup } from "./legacy-backup";
 import { heraldicMarks, isHeraldicMark } from "./heraldry";
-import { ChronicleDate } from "./ledger-ornaments";
+import { ChronicleDate, ProfileAvatar } from "./ledger-ornaments";
 
 type Kind = "character" | "session" | "combatant";
 type Editable = Character | Session | Combatant;
@@ -181,13 +183,15 @@ export function WonderlandApp({ providedConnection }: { providedConnection?: Clo
   const cloud = state.cloud;
   const profileId = cloud?.profileId ?? "";
   const [previewAppearance, setPreviewAppearance] = useState(() => normalizeAppearance());
-  const savedAppearance = cloud?.settings[SETTING.appearance] as Partial<Appearance> | undefined;
+  const savedAppearance = cloud?.settings[SETTING.appearance];
+  const savedSounds = cloud?.settings[SETTING.sound];
   const appearance = useMemo(() => cloud ? normalizeAppearance(savedAppearance) : previewAppearance, [Boolean(cloud), savedAppearance, previewAppearance]);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [dialog, setDialog] = useState<"settings" | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const path = canonicalPath(location.pathname);
+  const previousPage = useRef({ path, profileId });
   const isDM = profileId === "dm";
   const isLogin = path === "/";
   const isHome = path === HOME;
@@ -218,8 +222,13 @@ export function WonderlandApp({ providedConnection }: { providedConnection?: Clo
 
   useEffect(() => { document.title = "Wonderland Project 4 · " + title; window.scrollTo(0, 0); }, [path, title]);
   useEffect(() => { applyAppearance(appearance); }, [appearance]);
+  useEffect(() => {
+    const previous = previousPage.current;
+    previousPage.current = { path, profileId };
+    if (profileId && previous.profileId === profileId && previous.path !== path && !isLogin) playWP4Sound(savedSounds, "navClick");
+  }, [path, profileId, isLogin, savedSounds]);
   const changeAppearance = (value: Appearance) => {
-    if (cloud) connection.setSetting(SETTING.appearance, value);
+    if (cloud) connection.setSetting(SETTING.appearance, normalizeAppearance(value));
     else setPreviewAppearance(value);
   };
   const toggleMode = () => changeAppearance({ ...appearance, mode: appearance.mode === "light" ? "dark" : "light" });
@@ -234,8 +243,8 @@ export function WonderlandApp({ providedConnection }: { providedConnection?: Clo
     const requested = (location.state as { from?: string } | null)?.from;
     navigate(requested?.startsWith("/interface") && (id === "dm" || !isDMPath(requested.split("?")[0])) ? requested : HOME, { replace: true });
   };
-  const login = async (code: string, replacement?: string) => {
-    await connection.signIn(code, replacement);
+  const login = async (signIn: () => Promise<void>) => {
+    await signIn();
     const signedIn = connection.read().cloud;
     if (signedIn) openCampaign(signedIn.profileId);
   };
@@ -261,6 +270,9 @@ export function WonderlandApp({ providedConnection }: { providedConnection?: Clo
     });setEditor(null);
   };
   const signedInCharacter = cloud?.campaign.characters.find(character => character.id === profileId);
+  const decoration = profileDecoration(cloud?.settings[SETTING.profile]);
+  const profileMark = decoration.mark === undefined ? signedInCharacter?.heraldicMark : decoration.mark ?? undefined;
+  const hasAvatar = Boolean(decoration.picture || profileMark);
   const profileName = isDM ? "DM" : signedInCharacter?.name || "Campaign";
   const actions:Record<string,{kind:Kind;label:string}>={
     "/interface/session-log":{kind:"session",label:"Record session"},
@@ -272,7 +284,9 @@ export function WonderlandApp({ providedConnection }: { providedConnection?: Clo
   if(path!==location.pathname.replace(/\/$/,"") && !(path==="/"&&location.pathname==="/"))return <Navigate replace to={path+location.search}/>;
   if (!isLogin && state.phase === "signed-out") return <Navigate replace to="/" state={{ from: path + location.search }}/>;
   if (isLogin || !cloud) return <LoginPage appearance={appearance} statusError={state.error} canSignIn={state.phase === "signed-out"}
-    profile={cloud ? { name: profileName, subtitle: profileSubtitle(cloud.campaign, profileId), isDM, heraldicMark: signedInCharacter?.heraldicMark } : undefined} onSignIn={login}
+    profile={cloud ? { name: profileName, subtitle: profileSubtitle(cloud.campaign, profileId), isDM, heraldicMark: profileMark, picture: decoration.picture } : undefined}
+    onSignIn={(name, password) => login(() => connection.signIn(name, password))}
+    onDmContinue={() => login(connection.continueDm)} onDmSetup={(code, recovery) => login(() => connection.setUpDm(code, recovery))}
     onContinue={() => openCampaign(profileId)} onSwitch={logout} onRetry={() => { void connection.refresh(); }} onToggleMode={toggleMode}/>;
   const campaign = cloud.campaign;
   const denied=!isDM&&isDMPath(path);
@@ -282,7 +296,10 @@ export function WonderlandApp({ providedConnection }: { providedConnection?: Clo
     <div className="wp-main-wrap"><header className="wp-topbar">
       <div className="wp-topbar-left">{isHome?<Link to={HOME} className="wp-interface-brand"><img src="/wp4-mark.svg" alt=""/>WP4</Link>:<Link className="wp-back-link" to={HOME}><ArrowLeft size={16}/>Back to Interface</Link>}<span className="wp-topbar-slash">/</span><span>{title}</span></div>
       <div className="wp-topbar-right">{(state.pending || state.error) && <span className={`wp-save-status${state.error ? " warning" : ""}`} role="status">
-        <span/>{state.error ? "Saving paused" : "Saving…"}</span>}<button className="wp-icon-button" onClick={toggleMode} aria-label={`Switch to ${appearance.mode==="light"?"dark":"light"} mode`}>{appearance.mode==="light"?<Moon size={18}/>:<Sun size={18}/>}</button><Link className="wp-user-label" to="/interface/customization">{profileName}</Link><button className="wp-icon-button" aria-label="Log out" onClick={logout}><LogOut size={18}/></button></div>
+        <span/>{state.error ? "Saving paused" : "Saving…"}</span>}<button className="wp-icon-button" onClick={toggleMode} aria-label={`Switch to ${appearance.mode==="light"?"dark":"light"} mode`}>{appearance.mode==="light"?<Moon size={18}/>:<Sun size={18}/>}</button>
+        <Link className="wp-user-label" to={CUSTOMIZATION} data-avatar={hasAvatar} aria-label={`Customization for ${profileName}`}>
+          {hasAvatar && <ProfileAvatar picture={decoration.picture} mark={profileMark}/>}<span>{profileName}</span>
+        </Link><button className="wp-icon-button" aria-label="Log out" onClick={logout}><LogOut size={18}/></button></div>
     </header><div className="wp-book-spread" data-wp4-section={section?.id}><FoldoutIndex isDM={isDM} activeId={section?.id}/><main id="wp-main" className="wp-main wp-book-leaf" tabIndex={-1}>
       {state.error && <div className="wp-alert" role="alert"><p>{state.error}</p>
         {state.pending && !state.conflict && <button onClick={connection.retry}>Retry save</button>}
@@ -293,11 +310,10 @@ export function WonderlandApp({ providedConnection }: { providedConnection?: Clo
       {!denied&&tabs&&section&&<SectionNavigation key={path} section={section.label} path={path} title={title} tabs={tabs}
         search={personalSearch} foldout={section.id==="dm"}/>}
       {denied?<section className="wp-panel wp-feature-panel"><h2>DM profile required</h2><p>Use the DM profile to manage this section.</p><Button secondary onClick={logout}>Switch profile</Button></section>:<Routes>
-        <Route path="interface" element={<InterfaceHome campaign={campaign} profileName={profileName} isDM={isDM} onLogout={logout} onSettings={()=>setDialog("settings")}/>}/>
-        <Route path="interface/customization" element={<>
-          <ProfileSubtitleSettings campaign={campaign} update={update} profileId={profileId}/>
-          <AppearanceSettings appearance={appearance} change={changeAppearance} profileName={profileName}/>
-        </>}/>
+        <Route path="interface" element={<InterfaceHome campaign={campaign} profileName={profileName} profilePicture={decoration.picture}
+          profileMark={profileMark} isDM={isDM} onLogout={logout} onSettings={()=>setDialog("settings")}/>}/>
+        <Route path={CUSTOMIZATION.slice(1)} element={<CustomizationPage key={profileId} campaign={campaign} update={update} profileId={profileId}
+          profileName={profileName} appearance={appearance} change={changeAppearance}/>}/>
         <Route path="interface/session-log" element={<Sessions campaign={campaign} edit={edit}/>}/>
         <Route path="*" element={<CampaignPages campaign={campaign} update={update} editCharacter={character=>edit("character",character)}
           editCombatant={actor=>edit("combatant",actor)} openSettings={()=>setDialog("settings")} profileId={profileId} isDM={isDM}

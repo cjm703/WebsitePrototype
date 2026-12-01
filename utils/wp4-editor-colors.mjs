@@ -1,8 +1,8 @@
-const scope = ".wp-editor-workspace :where(:not([data-wiki-content], [data-wiki-content] *))";
+const editorScope = ".wp-editor-workspace :where(:not([data-wiki-content], [data-wiki-content] *))";
 
 // The reused workspaces also carry the original site's fixed chrome colors.
 // Map those to the active WP4 palette while leaving authored previews alone.
-export function wp4EditorColors(sources) {
+export function wp4EditorColors(sources, scope = editorScope) {
   const colors = new Set(sources.flatMap(source => Array.from(source.matchAll(/#[\da-f]{6}(?![\da-f])/gi), match => match[0].toUpperCase())));
   const groups = new Map();
   function add(property, token, selectors) {

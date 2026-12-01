@@ -74,14 +74,18 @@ try {
   // WP4 to original seeds, auth, remote APIs, or global campaign styling.
   const visited = new Set();
   const allowedPackages = /^(react|react-dom(?:\/client)?|react-router|lucide-react)$/;
-  const scopedEditors = /^@wp4-editor\/(items|cards|wiki|nodes|article|tags|formatted-text)$/;
-  const allowedLibrary = /[\\/]src[\\/]lib[\\/](?:card-placement|sanitize-rich-html|weight-rules|wiki-article-blocks)\.ts$/;
+  const scopedModules = /^@wp4-(?:editor\/(items|cards|wiki|nodes|article|tags|formatted-text)|arcade\/(snake|runner|partycolor|osu|bossfight|doodlejump))$/;
+  const allowedLibrary = /[\\/]src[\\/]lib[\\/](?:card-placement|profile-image|sanitize-rich-html|sound-definition|sound-synth|weight-rules|wiki-article-blocks)\.ts$/;
   const compiler = wp4EditorModules(root);
   const wikiModule = compiler.resolveId("@wp4-editor/wiki");
   assert.match(compiler.resolveId("@/lib/player-state-api", wikiModule), /\/wp4\/editor-runtime\/services\.ts$/);
   assert.match(compiler.resolveId("./safe-storage", wikiModule), /\/wp4\/editor-runtime\/storage\.ts$/);
   assert.match(compiler.resolveId("../data/campaign-ability-pack", compiler.resolveId("@wp4-editor/cards")), /\/wp4\/editor-runtime\/empty-catalog\.ts$/);
   assert.throws(() => compiler.resolveId("@/utils/supabase/client", wikiModule), /Unexpected WP4 editor dependency/);
+  const runnerModule = compiler.resolveId("@wp4-arcade/runner");
+  assert.match(runnerModule, /runner-game\.tsx\?wp4-arcade$/);
+  assert.match(compiler.resolveId("./safe-storage", runnerModule), /\/wp4\/arcade-runtime\.ts$/);
+  assert.throws(() => compiler.resolveId("@/utils/supabase/client", runnerModule), /Unexpected WP4 game dependency/);
   function visit(filename) {
     if (visited.has(filename)) return;
     visited.add(filename);
@@ -96,7 +100,7 @@ try {
     for (const match of source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)) imports.push(match[1]);
     for (const specifier of imports) {
       if (!specifier.startsWith(".")) {
-        if (!scopedEditors.test(specifier)) assert.match(specifier, allowedPackages);
+        if (!scopedModules.test(specifier)) assert.match(specifier, allowedPackages);
         continue;
       }
       const base = path.resolve(path.dirname(filename), specifier);

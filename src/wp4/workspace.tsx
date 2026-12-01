@@ -3,7 +3,11 @@ import { Link, useSearchParams } from "react-router";
 import { Search } from "lucide-react";
 import type { Campaign, Character } from "./model";
 import { Action, CharacterSelect, EmptyState, type Option } from "./ui";
-import { HeraldicMark } from "./ledger-ornaments";
+import { ProfileAvatar } from "./ledger-ornaments";
+import { useWP4Cloud } from "./cloud-context";
+import { SETTING } from "./cloud-model";
+import { profileDecoration } from "./customization-model";
+import { playWP4Sound } from "./customization-sounds";
 
 export type Role = { isDM?: boolean; profileId?: string };
 export const PERSONAL_PATH = "/interface/personal-files";
@@ -15,8 +19,12 @@ export const matchesSearch = (query: string, ...fields: (string | undefined)[]) 
 export function SubTabs({ label, options, value, onChange }: {
   label: string; options: string[]; value: string; onChange: (value: string) => void;
 }) {
+  const { settings } = useWP4Cloud();
   return <div className="wp-feature-tabs wp-workspace-tabs" role="group" aria-label={label}>
-    {options.map(option => <button type="button" key={option} aria-pressed={value === option} onClick={() => onChange(option)}>{option}</button>)}
+    {options.map(option => <button type="button" key={option} aria-pressed={value === option} onClick={() => {
+      if (value !== option) playWP4Sound(settings[SETTING.sound], "tabClick");
+      onChange(option);
+    }}>{option}</button>)}
   </div>;
 }
 
@@ -59,12 +67,15 @@ export function usePersonalCharacter(campaign: Campaign, { isDM, profileId }: Ro
   return { character, chooseCharacter };
 }
 
-export function PersonalIdentity({ campaign, isDM, character, chooseCharacter, edit }: Role & {
+export function PersonalIdentity({ campaign, isDM, profileId, character, chooseCharacter, edit }: Role & {
   campaign: Campaign; character: Character; chooseCharacter: (id: string) => void; edit?: (character: Character) => void;
 }) {
+  const { settings } = useWP4Cloud();
+  const decoration = profileDecoration(profileId === character.id ? settings[SETTING.profile] : undefined);
+  const mark = decoration.mark === undefined ? character.heraldicMark : decoration.mark ?? undefined;
   const description = [character.calling, character.ancestry, `Level ${character.level}`].filter(Boolean).join(" · ");
   return <section className="wp-panel wp-personal-identity" aria-label="Selected character">
-    {character.heraldicMark ? <HeraldicMark mark={character.heraldicMark}/> : <div className="wp-avatar" aria-hidden="true">{character.name.slice(0, 1)}</div>}
+    <ProfileAvatar picture={decoration.picture} mark={mark} initial={character.name.slice(0, 1)}/>
     <div><h2>{character.name}</h2><p className="wp-help">{description}</p></div>
     <div className="wp-personal-controls">
       {isDM && campaign.characters.length > 1 && <CharacterSelect campaign={campaign} label="View character" value={character.id} onChange={chooseCharacter}/>}

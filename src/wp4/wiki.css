@@ -7,16 +7,33 @@
   margin-bottom: 13px;
 }
 .wp-wiki-search-bar .wp-search { margin: 0; flex: 1 1 17rem; min-width: 0; }
+.wp-wiki-search-bar { position: relative; }
+.wp-wiki-category-menu > summary { list-style: none; }
+.wp-wiki-category-menu > summary::-webkit-details-marker { display: none; }
+.wp-wiki-category-menu[open] > summary { border-color: var(--wp-user-accent); }
+.wp-wiki-category-selected { color: var(--wp-user-accent); }
+.wp-wiki-category-popover {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: calc(100% + 5px);
+  inset-inline-end: 0;
+  width: min(18rem, 100%);
+  background: var(--wp-user-panel);
+  border: 1px solid var(--wp-outline);
+  box-shadow: 0 6px 17px color-mix(in srgb, var(--wp-book-shadow, #000) 40%, transparent);
+  padding: 10px;
+}
+.wp-wiki-category-popover .wp-search { margin-bottom: 8px; }
 .wp-wiki-navigation { display: flex; flex-wrap: wrap; gap: 3px 10px; border-bottom: 1px solid var(--wp-outline); margin-bottom: 18px; }
 .wp-wiki-navigation > a { border-bottom: 2px solid transparent; padding: 8px 10px; color: var(--wp-muted-text); font-size: .9375rem; }
 .wp-wiki-navigation > a[aria-current="page"] { border-bottom-color: var(--wp-user-accent); color: var(--wp-user-accent); }
 .wp-wiki-navigation > a:hover, .wp-wiki-category-list button:hover { background: var(--wp-surface); }
 .wp-wiki-catalog { display: grid; grid-template-columns: minmax(0, 1fr) minmax(155px, 23%); gap: 17px; }
 .wp-wiki-catalog > *, .wp-wiki-read-grid > * { min-width: 0; }
-.wp-wiki-category-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.wp-wiki-category-list button { padding: 7px 10px; border: 1px solid var(--wp-outline); background: transparent; color: var(--wp-user-text); }
+.wp-wiki-category-list { display: grid; gap: 3px; max-height: min(19rem, 44vh); overflow-y: auto; }
+.wp-wiki-category-list button { display: flex; justify-content: space-between; gap: 6px; text-align: start; padding: 7px 10px; border: 1px solid var(--wp-outline); background: transparent; color: var(--wp-user-text); }
 .wp-wiki-category-list button[aria-pressed="true"] { background: var(--wp-user-accent); color: var(--wp-user-accent-text); }
-.wp-wiki-category-list small { margin-inline-start: 6px; }
+.wp-wiki-category-list small { font: .75rem/1.45 system-ui, sans-serif; }
 .wp-wiki-results, .wp-wiki-link-list { margin: 0; padding: 0; list-style: none; }
 .wp-wiki-results > li { border-bottom: 1px solid var(--wp-outline); padding: 9px 0; }
 .wp-wiki-results > li:last-child { border: 0; }

@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "test:wp4": "node utils/verify-wp4.mjs && node utils/verify-wp4-campaign.mjs && node utils/verify-wp4-navigation.mjs && node utils/verify-wp4-calendar.mjs",
+    "test:wp4": "node utils/verify-wp4.mjs && node utils/verify-wp4-campaign.mjs && node utils/verify-wp4-navigation.mjs && node utils/verify-wp4-calendar.mjs && node utils/verify-wp4-cloud.mjs",
     "build": "vite build",
     "dev": "vite",
     "check:dead-jsx": "node utils/remove-dead-jsx.mjs",

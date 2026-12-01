@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowDown, ArrowRight, ArrowUp, BookOpen, Boxes, CalendarDays, Cog, Folder, Users } from "lucide-react";
+import { loginName, MIN_PROFILE_PASSWORD, MAX_PROFILE_PASSWORD, profilePassword } from "./access-model";
+import { arcadeGames } from "./arcade-model";
 import { normalizeAppearance, type Appearance } from "./appearance";
 import { AppearanceSettings } from "./appearance-page";
 import { useWP4Cloud } from "./cloud-context";
@@ -8,13 +10,12 @@ import { SETTING } from "./cloud-model";
 import { armorClass, imageSource, putRecord, type CampaignImage, type GameScore, type Notice as CampaignNotice } from "./campaign-model";
 import { RecordGoldDialog } from "./economy-pages";
 import { id, type Character } from "./model";
-import { MANAGE_RECEIPTS, TREASURY } from "./navigation";
+import { ARCADE, MANAGE_RECEIPTS, TREASURY } from "./navigation";
 import { InformationFiles } from "./personal-files";
 import { Action, EditorDialog, EmptyState, EntityManager, Metric, ModalFrame, Notice, PageActions, Panel, SetupLink, dateLabel, localDate, type PageProps } from "./ui";
 import { FilterInput, FilterSelect, IndexButton, PERSONAL_PATH, SubTabs, Workspace, choicesFrom, matchesSearch, optionList } from "./workspace";
 
 const dmPath = "/interface/dm-area";
-export const arcadeGames = ["Rune memory", "High or low"] as const;
 export type StorageStatus = "Available" | "Saving paused" | "Save failed";
 
 const departments = [
@@ -23,7 +24,7 @@ const departments = [
   { title: "Library", icon: Folder, tools: [["Manage items", "library"], ["Manage cards", "cards"], ["Node trees", "nodes"], ["Image storage", "images"]] },
   { title: "Commerce", icon: Boxes, tools: [["Shops & stock", "/interface/commerce"], ["Treasury", TREASURY], ["Manage receipts", MANAGE_RECEIPTS]] },
   { title: "Campaign tools", icon: CalendarDays, tools: [["Calendar & Weather", "calendar"], ["Map", "/interface/intelli-maps"], ["Combat", "/interface/combat"]] },
-  { title: "Administration", icon: Cog, tools: [["System status", "status"], ["Arcade manager", "arcade"]] },
+  { title: "Administration", icon: Cog, tools: [["System status", "status"], ["Arcade", ARCADE], ["Arcade manager", "arcade"]] },
 ];
 
 export function CampaignTools(props: PageProps & { openSettings: () => void }) {
@@ -76,7 +77,7 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
       {active && <Action onClick={() => edit()}>New player</Action>}
     </Panel>}>
       {character ? <Panel title={character.name} actions={active && <div className="wp-compact-actions">
-        <Action secondary onClick={() => setAccessProfile(character)}>Access code</Action>
+        <Action secondary onClick={() => setAccessProfile(character)}>Sign-in settings</Action>
         <Action secondary onClick={() => setGoldAccount(character.id)}>Record gold</Action>
         <Action secondary onClick={() => edit(character)}>Edit profile</Action>
       </div>}>
@@ -106,7 +107,7 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
       </EmptyState>}
     </Workspace>
     {goldAccount && <RecordGoldDialog accountId={goldAccount} update={update} close={() => setGoldAccount("")}/>}
-    {accessProfile && <PlayerAccessDialog profile={accessProfile} close={() => setAccessProfile(null)}/>}
+    {accessProfile && <PlayerAccessDialog key={accessProfile.id} profile={accessProfile} close={() => setAccessProfile(null)}/>}
     {archive && character && <EditorDialog title="Archive profile" fields={[]} submitLabel="Archive profile" close={() => setArchive(false)} save={() => {
       update(state => {
         const current = state.characters.find(row => row.id === character.id);
@@ -126,34 +127,79 @@ export function PlayersAdmin({ campaign, update, edit }: PageProps & { edit: (ch
 
 function PlayerAccessDialog({ profile, close }: { profile: Character; close: () => void }) {
   const { connection } = useWP4Cloud();
-  const [code, setCode] = useState("");
+  const suggested = loginName(profile.name.replace(/\s+/g, "-")) || `player-${profile.id.replace(/[^a-z0-9]/gi, "").slice(0, 8).toLowerCase()}`;
+  const [name, setName] = useState(suggested);
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [saved, setSaved] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const [pending, setPending] = useState(false);
-  const issue = async () => {
+  useEffect(() => {
+    if (!connection) return;
+    let active = true;
+    connection.playerLogin(profile.id).then(value => {
+      if (!active) return;
+      if (value) setName(value);
+      setLoaded(true);
+    }).catch(failure => { if (active) setError(failure instanceof Error ? failure.message : "Could not load sign-in settings."); });
+    return () => { active = false; };
+  }, [connection, profile.id]);
+  const save = async () => {
     if (!connection || pending) return;
     setError("");
+    setSaved("");
+    const normalized = loginName(name);
+    if (!normalized) { setError("Use 3–48 letters, numbers, dots, dashes or underscores."); return; }
+    if (!profilePassword(password)) { setError(`Use ${MIN_PROFILE_PASSWORD}–${MAX_PROFILE_PASSWORD} characters for the password.`); return; }
     setPending(true);
-    try { setCode(await connection.issueCode(profile.id)); }
+    try {
+      const value = await connection.setPlayerLogin(profile.id, normalized, password);
+      setName(value); setPassword(""); setSaved(value);
+    }
     catch (failure) { setError((failure as Error).message); }
     finally { setPending(false); }
   };
-  return <ModalFrame title={`Access code for ${profile.name}`} close={close}>
-    <div className="wp-feature-modal-body">
-      {code ? <>
-        <label className="wp-field"><span>Player access code</span><input readOnly value={code} onFocus={event => event.target.select()}/></label>
-        <Action secondary onClick={async () => {
-          try { await navigator.clipboard.writeText(code); setCopied(true); }
-          catch { setError("Select and copy the access code."); }
-        }}>{copied ? "Copied" : "Copy code"}</Action>
-        <p className="wp-help">Share this code with the player so they can sign in.</p>
-      </> : <>
-        <p className="wp-preserve-text">A new code replaces any earlier code and signs this player out on their devices.</p>
-        <Action disabled={pending} onClick={() => { void issue(); }}>{pending ? "Generating…" : "Generate access code"}</Action>
+  return <ModalFrame title={`Sign-in for ${profile.name}`} close={close}>
+    <form className="wp-feature-modal-body wp-credential-fields" onSubmit={event => { event.preventDefault(); void save(); }}>
+      {!loaded && !error && <p className="wp-help" role="status">Loading sign-in settings…</p>}
+      {loaded && <>
+        <label className="wp-field"><span>Sign-in name</span><input name="username" value={name} onChange={event => setName(event.target.value)}
+          maxLength={48} minLength={3} autoComplete="off" autoCapitalize="none" spellCheck={false} required/></label>
+        <label className="wp-field"><span>New password</span><input type="password" name="password" value={password} onChange={event => setPassword(event.target.value)}
+          minLength={MIN_PROFILE_PASSWORD} maxLength={MAX_PROFILE_PASSWORD * 2} autoComplete="new-password" required/></label>
+        <p className="wp-help">Use at least {MIN_PROFILE_PASSWORD} characters. Saving signs this player out on their devices.</p>
+        <Action type="submit" disabled={pending || !password}>{pending ? "Saving…" : "Save sign-in"}</Action>
       </>}
+      {saved && <p className="wp-help" role="status">Saved sign-in for <strong>{saved}</strong>.</p>}
       {error && <p className="wp-form-error" role="alert">{error}</p>}
-    </div>
+    </form>
   </ModalFrame>;
+}
+
+function DmBrowserSettings() {
+  const { connection } = useWP4Cloud();
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const update = async (trust: boolean) => {
+    if (!connection || pending) return;
+    setPending(true); setMessage(""); setError("");
+    try {
+      if (trust) await connection.rememberDmBrowser();
+      else await connection.forgetDmBrowser();
+      setMessage(trust ? "This browser can continue as DM for 90 days." : "This browser has been forgotten.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not update DM sign-in."); }
+    finally { setPending(false); }
+  };
+  return <Panel title="DM sign-in">
+    <p className="wp-help">Trust this browser to use Continue as DM after signing out.</p>
+    <div className="wp-compact-actions">
+      <Action secondary disabled={pending} onClick={() => { void update(true); }}>Trust this browser</Action>
+      <Action secondary disabled={pending} onClick={() => { void update(false); }}>Forget this browser</Action>
+    </div>
+    {message && <p className="wp-help" role="status">{message}</p>}
+    {error && <p className="wp-form-error" role="alert">{error}</p>}
+  </Panel>;
 }
 
 export function SystemStatus({ campaign, openSettings, status = "Available" }: PageProps & { openSettings: () => void; status?: StorageStatus }) {
@@ -167,6 +213,7 @@ export function SystemStatus({ campaign, openSettings, status = "Available" }: P
       </div>
       <p className="wp-help">Campaign records sync through Supabase.</p>
     </Panel>
+    <DmBrowserSettings/>
     <Panel title="Campaign records">
       <dl className="wp-workspace-details">
         <dt>Active profiles</dt><dd>{campaign.characters.length}</dd>
@@ -312,15 +359,18 @@ export function ArcadeManager({ campaign, update }: PageProps) {
   const [filter, setFilter] = useState("All games");
   const scores = campaign.scores.filter(row => filter === "All games" || row.game === filter).slice().sort((a, b) => b.score - a.score);
   return <>
-    <Panel title="Games" actions={<SetupLink to="/interface/game">Open Arcade</SetupLink>}>
-      {arcadeGames.map(game => <label className="wp-workspace-toggle" key={game}>
-        <input type="checkbox" checked={!campaign.arcade.hiddenGames.includes(game)} onChange={event => update(state => ({
-          ...state, arcade: { hiddenGames: event.target.checked ? state.arcade.hiddenGames.filter(row => row !== game) : [...state.arcade.hiddenGames, game] },
-        }))}/>{game}
+    <Panel title="Games" actions={<SetupLink to={ARCADE}>Open Arcade</SetupLink>}>
+      {arcadeGames.map(game => <label className="wp-workspace-toggle" key={game.id}>
+        <input type="checkbox" checked={!campaign.arcade.hiddenGames.includes(game.title)} onChange={event => update(state => ({
+          ...state, arcade: { ...state.arcade, hiddenGames: event.target.checked ? state.arcade.hiddenGames.filter(row => row !== game.title) :
+            [...new Set([...state.arcade.hiddenGames, game.title])] },
+        }))}/>{game.title}
       </label>)}
     </Panel>
     <Panel title="Scores">
-      <FilterSelect label="Game" value={filter} onChange={setFilter} options={optionList("All games", ...arcadeGames)}/>
+      <FilterSelect label="Game" value={filter} onChange={setFilter} options={optionList("All games", ...new Set([
+        ...arcadeGames.filter(game => game.rate > 0).map(game => game.title), ...campaign.scores.map(row => row.game),
+      ]))}/>
       {scores.length ? <ul className="wp-workspace-card-list">{scores.map(row => <li key={row.id} className="wp-score-entry">
         <div><strong>{row.game} · {row.score}</strong><p className="wp-help">
           {campaign.characters.find(character => character.id === row.characterId)?.name ??

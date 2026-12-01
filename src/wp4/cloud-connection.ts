@@ -72,14 +72,31 @@ export class CloudConnection {
     return this.reading;
   };
 
-  signIn = async (code: string, replacement?: string) => {
-    await this.request("sign-in", { code, replacement });
+  private async loadAfterSignIn() {
     this.clear();
     this.set({ phase: "loading", cloud: null, pending: false, error: "", conflict: false });
     // An earlier signed-out check might still be in flight.
     await this.reading;
     await this.refresh();
+  }
+
+  signIn = async (loginName: string, password: string) => {
+    await this.request("sign-in", { loginName, password });
+    await this.loadAfterSignIn();
   };
+
+  continueDm = async () => {
+    await this.request("dm-continue", {});
+    await this.loadAfterSignIn();
+  };
+
+  setUpDm = async (code: string, recoveryCode?: string) => {
+    await this.request("dm-setup", { code, recoveryCode });
+    await this.loadAfterSignIn();
+  };
+
+  rememberDmBrowser = async () => { await this.request("dm-remember-browser", {}); };
+  forgetDmBrowser = async () => { await this.request("dm-forget-browser", {}); };
 
   signOut = async () => {
     try {
@@ -216,8 +233,9 @@ export class CloudConnection {
     await this.refresh();
   };
 
-  issueCode = async (profileId: string) => {
+  playerLogin = async (profileId: string) => (await this.request("get-player-login", { profileId })).loginName;
+  setPlayerLogin = async (profileId: string, loginName: string, password: string) => {
     await this.flush();
-    return (await this.request("issue-code", { profileId })).code;
+    return (await this.request("set-player-login", { profileId, loginName, password })).loginName;
   };
 }

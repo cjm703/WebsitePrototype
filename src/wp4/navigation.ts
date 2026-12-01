@@ -1,9 +1,10 @@
-import { BookOpen, CalendarDays, FileText, History, Home, Map, Palette, Shield, Store, Swords, Trophy } from "lucide-react";
+import { BookOpen, CalendarDays, FileText, History, Home, Map, Palette, Shield, Store, Swords } from "lucide-react";
 
 export const HOME = "/interface";
 export const CUSTOMIZATION = "/interface/customization";
 export const WIKI = "/interface/inet-search";
 export const SEARCH = "/interface/search-results";
+export const NEWS = "/interface/inet-news";
 export const SESSION_LOG = "/interface/session-log";
 export const WIKI_STUDIO = "/interface/dm-area/wiki";
 export const WIKI_MAIN_PAGE_EDITOR = "/interface/wiki-editor/main-page/edit";
@@ -23,7 +24,6 @@ export const sidebarLinks = [
   { to: "/interface/calendar", label: "Calendar & Weather", icon: CalendarDays },
   { to: "/interface/session-log", label: "Session Log", icon: FileText },
   { to: "/interface/campaign-timeline", label: "Campaign Timeline", icon: History },
-  { to: "/interface/game", label: "Arcade", icon: Trophy },
   { to: CUSTOMIZATION, label: "Customization", icon: Palette },
 ];
 const personal = "/interface/personal-files";
@@ -32,6 +32,8 @@ const commerce = "/interface/commerce";
 const dm = "/interface/dm-area";
 export const TREASURY = `${commerce}/treasury`;
 export const MANAGE_RECEIPTS = `${dm}/receipts`;
+export const ARCADE = `${dm}/game`;
+export const ARCADE_MANAGER = `${dm}/arcade`;
 
 export const sectionTabs = {
   personal: [
@@ -47,7 +49,7 @@ export const sectionTabs = {
     {to:`${dm}/cards`,label:"Manage Cards"}, {to:`${dm}/images`,label:"Image Storage"}, {to:`${dm}/nodes`,label:"Node Trees"},
     {to:`${dm}/information`,label:"Manage Info"}, {to:`${dm}/news`,label:"Manage News"}, {to:`${dm}/tags`,label:"Manage Tags"},
     {to:`${dm}/customization`,label:"Customization Editing"}, {to:`${dm}/calendar`,label:"Calendar & Weather"},
-    {to:`${dm}/arcade`,label:"Arcade Manager"},
+    {to:ARCADE,label:"Arcade"}, {to:ARCADE_MANAGER,label:"Arcade Manager"},
     {to:`${dm}/wiki`,label:"Wiki Studio"}, {to:"/interface/cases",label:"Investigations"},
   ],
 };
@@ -61,7 +63,7 @@ const legacyRoutes = [
   ["/market",commerce], ["/treasury",TREASURY],
   ["/calendar","/interface/calendar"],
   ["/timeline","/interface/campaign-timeline"], ["/investigations","/interface/cases"],
-  ["/games","/interface/game"], ["/dm-area","/interface/dm-area"], ["/customization",CUSTOMIZATION],
+  ["/games",ARCADE], ["/interface/game",ARCADE], ["/dm-area","/interface/dm-area"], ["/customization",CUSTOMIZATION],
 ];
 export function canonicalPath(pathname: string): string {
   const path=pathname.replace(/\/$/,"")||"/";
@@ -77,9 +79,9 @@ export function canonicalPath(pathname: string): string {
   return path;
 }
 export function sectionForPath(path: string) {
-  if(path===HOME || path===SEARCH)return mainSections.find(section=>section.id==="interface");
+  if(path===HOME || path===SEARCH || path===NEWS)return mainSections.find(section=>section.id==="interface");
   if(path.startsWith("/interface/cases"))return mainSections.find(section=>section.id==="dm");
-  if(path.startsWith("/interface/inet-page")||path.startsWith("/interface/inet-news"))return mainSections.find(section=>section.id==="wiki");
+  if(path.startsWith("/interface/inet-page"))return mainSections.find(section=>section.id==="wiki");
   if(path === "/interface/credits" || path.startsWith("/interface/credits/"))return mainSections.find(section=>section.id==="commerce");
   if(path.startsWith("/interface/wiki-editor/") || path === "/interface/wiki-graph")return mainSections.find(section=>section.id==="dm");
   return mainSections.find(section=>section.id!=="interface"&&(path===section.to||path.startsWith(`${section.to}/`)));

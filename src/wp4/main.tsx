@@ -15,6 +15,7 @@ import "./wiki.css";
 import "./node-trees.css";
 import "./chapter-details.css";
 import "./ledger-ornaments.css";
+import "./customization.css";
 
 // A separate entry prevents the original website from initializing its campaign here.
 applyAppearance(normalizeAppearance());

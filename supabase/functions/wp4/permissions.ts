@@ -1,4 +1,5 @@
 import { armorClass, concealedOnMap, purchaseOrder, shopTradingStatus, talentCardIds, treeIsAssigned, unlockTalent } from "../../../src/wp4/campaign-model.ts";
+import { newArcade } from "../../../src/wp4/arcade-model.ts";
 import type { Campaign } from "../../../src/wp4/model.ts";
 import type { CampaignCommand } from "../../../src/wp4/cloud-model.ts";
 import { adjustReceipt } from "../../../src/wp4/receipt-adjustments.ts";
@@ -43,6 +44,7 @@ export function campaignView(campaign: Campaign, profileId: string): Campaign {
     editorLibrary: campaign.editorLibrary && { placements: placements ? { [profileId]: placements } : undefined,
       wikiCustomPanelStyles: campaign.editorLibrary.wikiCustomPanelStyles },
     quests: [], loans: [], posts: [], strongholds: [], recipes: [], workOrders: [], salvageRules: [], loanOffers: [],
+    arcade: newArcade(), scores: [],
     ledger: campaign.ledger.filter(own), receipts, receiptAdjustments: campaign.receiptAdjustments.filter(row => receiptIds.has(row.receiptId)),
     holdings, assignments, abilities, items, images: campaign.images.filter(row => imageIds.has(row.id)),
     progress: campaign.progress.filter(row => row.id === profileId), sources: campaign.sources.filter(own),
@@ -84,7 +86,7 @@ function mergeOwned<T extends { id: string }>(original: T[], visible: T[], edite
   return [...result, ...changes.values()];
 }
 
-const playerFields = new Set<string>(["characters", "holdings", "assignments", "progress", "sources", "information", "scores",
+const playerFields = new Set<string>(["characters", "holdings", "assignments", "progress", "sources", "information",
   "battle", "sessions", "timeline", "calendar", "calendarEvents"]);
 
 export function saveCampaignAs(stored: Campaign, edited: Campaign, profileId: string): Campaign {
@@ -138,7 +140,6 @@ export function saveCampaignAs(stored: Campaign, edited: Campaign, profileId: st
     progress: mergeOwned(stored.progress, view.progress, edited.progress, self),
     sources: mergeOwned(stored.sources, view.sources, edited.sources, own),
     information: mergeOwned(stored.information, view.information, edited.information, own),
-    scores: mergeOwned(stored.scores, view.scores, edited.scores, own),
     battle: { ...stored.battle, log: [...addedLog.map(row => ({ ...row, author, round: stored.encounter.round })), ...stored.battle.log].slice(0, 500) },
     sessions: edited.sessions, timeline: edited.timeline, calendar: edited.calendar, calendarEvents: edited.calendarEvents,
   };

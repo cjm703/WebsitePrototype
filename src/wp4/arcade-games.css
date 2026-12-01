@@ -1,0 +1,23 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css";
+
+.wp-arcade-game {
+  min-width: 0; max-width: 100%; overflow: auto;
+  --wp-editor-tint: color-mix(in srgb, var(--wp-user-panel), var(--wp-user-accent) 14%);
+  --player-hpCritical: #a23e35;
+  --player-textColor: var(--wp-user-text);
+  --player-panelBorder: var(--wp-outline);
+  --player-dividerColor: var(--wp-outline);
+}
+:root[data-wp4-mode="dark"] .wp-arcade-game { --player-hpCritical: #f29283; }
+.wp-arcade-game canvas { max-width: 100%; }
+.wp-arcade-game [data-party-color="solo"] > div { width: 100%; }
+.wp-arcade-game [data-party-color="solo"] > div > div:first-child { width: 100%; min-width: 0; }
+.wp-arcade-game [data-party-board] {
+  width: min(100%, 650px) !important; height: auto !important;
+}
+.wp-arcade-game [data-party-board] > div { position: relative; }
+.wp-arcade-game [data-party-board] canvas { width: 100% !important; height: auto !important; }
+.wp-arcade-game [data-party-board] canvas + canvas {
+  inset: 4px !important; width: calc(100% - 8px) !important; height: calc(100% - 8px) !important;
+}

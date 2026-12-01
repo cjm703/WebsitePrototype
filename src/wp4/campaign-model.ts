@@ -1,4 +1,5 @@
 import type { Campaign, Character, Place } from "./model.ts";
+import { arcadeOption, arcadeOptions, MAX_ARCADE_CREDITS, newArcade, partyCanvas, type ArcadeState } from "./arcade-model.ts";
 import { CALENDAR_NAME_MAX_LENGTH, DEFAULT_CALENDAR_NAMES, MONTHS_PER_YEAR, readCalendarDate, type CalendarNames } from "./campaign-calendar.ts";
 
 import { validEditorFields, validItemEditorFields, type EditorFields, type ItemEditorFields } from "./editor-model.ts";
@@ -77,7 +78,7 @@ export type CampaignExtras = {
   battle: { title: string; notes: string; log: BattleEntry[] }; music: MusicTrack[];
   mapSheets: (MapSheet & { id: string })[]; mapLayers: MapLayer[]; mapRoutes: MapRoute[]; mapFog: MapFog[];
   tags: CampaignTag[]; images: CampaignImage[]; workOrders: WorkOrder[]; salvageRules: SalvageRule[]; loanOffers: LoanOffer[];
-  arcade: { hiddenGames: string[] };
+  arcade: ArcadeState;
   calendar: { date: string; season: string; weather: string; temperature: string; wind: string; notes: string };
   calendarNames: CalendarNames;
   map: MapSheet;
@@ -89,7 +90,7 @@ export function newExtras(): CampaignExtras {
     timeline: [], calendarEvents: [], strongholds: [], recipes: [], talents: [], unlocks: [], training: [],
     treeAccess: [], nodeLinks: [], investigations: [], notices: [], scores: [], progress: [], sources: [], information: [], music: [],
     mapSheets: [], mapLayers: [], mapRoutes: [], mapFog: [], tags: [], images: [], workOrders: [], salvageRules: [], loanOffers: [],
-    battle: { title: "", notes: "", log: [] }, arcade: { hiddenGames: [] },
+    battle: { title: "", notes: "", log: [] }, arcade: newArcade(),
     calendar: { date: "", season: "", weather: "", temperature: "", wind: "", notes: "" },
     calendarNames: { months: [...DEFAULT_CALENDAR_NAMES.months], yearDay: DEFAULT_CALENDAR_NAMES.yearDay },
     map: { title: "", imageUrl: "", notes: "" },
@@ -204,7 +205,13 @@ const schemas: Record<keyof CampaignExtras, Validator> = {
   workOrders: array(object({ characterId: reference, recipeId: reference, name: named, status: choice("In progress", "Complete"), date })),
   salvageRules: array(object({ itemId: reference, outputId: reference, quantity: numeric(1, 1000000, true) })),
   loanOffers: array(object({ name: named, characterId: reference, amount: numeric(0.01), fee: numeric(), due: date, note: text() })),
-  arcade: object({ hiddenGames: array(text(120), false) }),
+  arcade: object({
+    hiddenGames: array(text(120), false),
+    credits: optional(numeric(0, MAX_ARCADE_CREDITS, true)),
+    owned: optional(array(reference, false)),
+    partyColor: optional(object({ prompt: text(500), canvasData: partyCanvas })),
+    options: optional(object(Object.fromEntries(arcadeOptions.map(key => [key, optional(value => arcadeOption(key, value))])))),
+  }),
   calendar: object({ date:campaignDate, season: text(120), weather: text(120), temperature: text(120), wind: text(120), notes: text() }),
   calendarNames: object({
     months: value => Array.isArray(value) && value.length === MONTHS_PER_YEAR && Array.from(value).every(calendarName),
@@ -218,7 +225,7 @@ export function parseExtras(raw: Record<string, any>): CampaignExtras {
   for (const key of Object.keys(result) as (keyof CampaignExtras)[]) {
     if (raw[key] === undefined) continue; // Accept earlier WP4 version 1 backups.
     if (!schemas[key](raw[key])) throw new Error(`The WP4 backup has invalid ${key} data. Your campaign has not been changed.`);
-    (result as any)[key] = structuredClone(raw[key]);
+    (result as any)[key] = key === "arcade" ? { ...result.arcade, ...structuredClone(raw[key]) } : structuredClone(raw[key]);
   }
   return result;
 }
